@@ -1,9 +1,9 @@
-# Збирання, тести й публікація «Теки».
-# - push у main, pull request і ручний запуск: тести + збирання Teka.exe (артефакт).
+# Збирання, тести й публікація «RustCommander».
+# - push у main, pull request і ручний запуск: тести + збирання RustCommander.exe (артефакт).
 #   Зміни лише в документації (*.md, docs/) CI не запускають.
 # - push у main, коли реліз цієї версії вже є: лише тести (exe не збирається — він уже в релізі).
-# - push у main: якщо релізу для версії з teka/Cargo.toml ще немає — створюється тег vX.Y.Z і реліз
-#   «Тека X.Y» з Teka.exe (портативна) і TekaSetup.exe (той самий файл: з цією назвою він
+# - push у main: якщо релізу для версії з rustcommander/Cargo.toml ще немає — створюється тег vX.Y.Z і реліз
+#   «RustCommander X.Y» з RustCommander.exe (портативна) і RustCommanderSetup.exe (той самий файл: з цією назвою він
 #   встановлює себе в систему); опис — «### What's new in X.Y» з CHANGELOG.md і «### Нове в X.Y» з DOCS.md.
 #   Наявний реліз не змінюється.
 # - push з перезаписом історії (коміт без спільного предка) CI не запускає — фільтр шляхів не бачить
@@ -24,7 +24,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  CARGO_TARGET_DIR: ${{ github.workspace }}\teka\target
+  CARGO_TARGET_DIR: ${{ github.workspace }}\rustcommander\target
 
 jobs:
   build:
@@ -39,19 +39,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # набір (stable MSVC) — з teka/rust-toolchain.toml; Build Tools уже є на windows-latest
+      # набір (stable MSVC) — з rustcommander/rust-toolchain.toml; Build Tools уже є на windows-latest
       - name: Набір Rust
-        working-directory: teka
+        working-directory: rustcommander
         run: rustup show active-toolchain || rustup toolchain install
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: teka -> target
+          workspaces: rustcommander -> target
 
       - name: Версія
         id: ver
         run: |
-          $m = Select-String -Path teka/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $m = Select-String -Path rustcommander/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
           $v = $m.Matches[0].Groups[1].Value
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Версія $v"
@@ -74,10 +74,10 @@ jobs:
       # release-профіль — ті самі залежності, що й для збирання нижче (не компілюються двічі);
       # мережеві тести FTP/SFTP позначені #[ignore] і тут не запускаються
       - name: Тести
-        working-directory: teka
+        working-directory: rustcommander
         run: cargo test --release --locked
 
-      - name: Збирання Teka.exe (іконка й версія)
+      - name: Збирання RustCommander.exe (іконка й версія)
         if: steps.need.outputs.build == 'true'
         run: ./build.ps1
 
@@ -88,8 +88,8 @@ jobs:
         id: unsigned
         if: steps.need.outputs.build == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
         with:
-          name: Teka-unsigned-${{ steps.ver.outputs.version }}
-          path: Teka.exe
+          name: RustCommander-unsigned-${{ steps.ver.outputs.version }}
+          path: RustCommander.exe
           if-no-files-found: error
 
       - name: Підпис (SignPath)
@@ -105,28 +105,28 @@ jobs:
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
 
-      - name: Підписаний Teka.exe
+      - name: Підписаний RustCommander.exe
         if: steps.need.outputs.build == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
         run: |
-          $f = Get-ChildItem signed -Recurse -Filter Teka.exe | Select-Object -First 1
-          if (-not $f) { throw 'SignPath не повернув Teka.exe' }
-          Copy-Item $f.FullName Teka.exe -Force
-          $sig = Get-AuthenticodeSignature Teka.exe
+          $f = Get-ChildItem signed -Recurse -Filter RustCommander.exe | Select-Object -First 1
+          if (-not $f) { throw 'SignPath не повернув RustCommander.exe' }
+          Copy-Item $f.FullName RustCommander.exe -Force
+          $sig = Get-AuthenticodeSignature RustCommander.exe
           Write-Host "Підпис: $($sig.Status) — $($sig.SignerCertificate.Subject)"
           if ($sig.Status -ne 'Valid') { throw 'Підпис недійсний' }
 
       # установник — той самий exe під іншою назвою (install.rs); копіюється вже підписаний
-      - name: TekaSetup.exe
+      - name: RustCommanderSetup.exe
         if: steps.need.outputs.build == 'true'
-        run: Copy-Item Teka.exe TekaSetup.exe
+        run: Copy-Item RustCommander.exe RustCommanderSetup.exe
 
       - uses: actions/upload-artifact@v6
         if: steps.need.outputs.build == 'true'
         with:
-          name: Teka-${{ steps.ver.outputs.version }}
+          name: RustCommander-${{ steps.ver.outputs.version }}
           path: |
-            Teka.exe
-            TekaSetup.exe
+            RustCommander.exe
+            RustCommanderSetup.exe
           if-no-files-found: error
 
   release:
@@ -155,7 +155,7 @@ jobs:
       - uses: actions/download-artifact@v7
         if: steps.check.outputs.exists == 'false'
         with:
-          name: Teka-${{ env.VERSION }}
+          name: RustCommander-${{ env.VERSION }}
 
       - name: Опис з DOCS.md
         if: steps.check.outputs.exists == 'false'
@@ -171,19 +171,19 @@ jobs:
           me = re.search(rf"^### What's new in {re.escape(short)}\n(.*?)(?=^##)", en, re.S | re.M)
           body_en = me.group(1).strip() if me else ""
           notes = (f"## What's new in {short}\n\n{body_en}\n\n" if body_en else "")
-          notes += "Download one of the files below:\n- `TekaSetup.exe` installs Teka for your user (Start menu shortcut, uninstall via Settings → Apps);\n- `Teka.exe` is the portable version, no installation needed.\n\n"
+          notes += "Download one of the files below:\n- `RustCommanderSetup.exe` installs RustCommander for your user (Start menu shortcut, uninstall via Settings → Apps);\n- `RustCommander.exe` is the portable version, no installation needed.\n\n"
           notes += (f"## Нове в {short}\n\n{body}\n\n" if body else "")
-          notes += "Завантажте один з файлів нижче:\n- `TekaSetup.exe` — встановлює «Теку» для вашого користувача (ярлик у меню «Пуск», видалення через «Параметри → Програми»);\n- `Teka.exe` — портативна версія, встановлення не потрібне.\n"
-          notes += "\n[Privacy policy](https://github.com/BaeronGreg/teka/blob/main/PRIVACY.md)\n"
+          notes += "Завантажте один з файлів нижче:\n- `RustCommanderSetup.exe` — встановлює «RustCommander» для вашого користувача (ярлик у меню «Пуск», видалення через «Параметри → Програми»);\n- `RustCommander.exe` — портативна версія, встановлення не потрібне.\n"
+          notes += "\n[Privacy policy](https://github.com/jturi/rustcommander/blob/main/PRIVACY.md)\n"
           open("notes.md", "w", encoding="utf-8").write(notes)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
-              f.write(f"TITLE=Тека {short}\n")
+              f.write(f"TITLE=RustCommander {short}\n")
           print(notes)
 
       - name: Публікація
         if: steps.check.outputs.exists == 'false'
         run: |
-          gh release create "v$VERSION" Teka.exe TekaSetup.exe \
+          gh release create "v$VERSION" RustCommander.exe RustCommanderSetup.exe \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$TITLE" \

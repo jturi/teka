@@ -1,0 +1,636 @@
+//! Справжнє контекстне меню Провідника (IContextMenu): 7-Zip, «Надіслати», «Відкрити за допомогою»,
+//! розширення інших програм. COM-інтерфейси — з crate `windows` (IShellFolder, IContextMenu/2/3).
+//! Підменю, що заповнюються на льоту, потребують пересилання повідомлень вікна в IContextMenu2/3
+//! — для цього на час показу меню вікно програми тимчасово «підкласується» (SetWindowSubclass).
+
+use std::ffi::c_void;
+use std::mem::size_of;
+use std::path::{Path, PathBuf};
+use std::ptr::{null, null_mut};
+
+use windows::core::{Interface, PCSTR, PCWSTR, PSTR};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+use windows::Win32::UI::Shell::{
+    IContextMenu, IContextMenu2, IContextMenu3, IShellFolder, SHBindToObject, SHBindToParent, SHParseDisplayName, CMF_EXPLORE,
+    CMF_EXTENDEDVERBS, CMF_NORMAL, CMINVOKECOMMANDINFO, CMINVOKECOMMANDINFOEX, GCS_VERBW,
+};
+use windows::Win32::UI::WindowsAndMessaging::HMENU;
+
+use crate::app::Action;
+use crate::ctxmenu::MI;
+use crate::win::wide;
+
+const FIRST_ID: u32 = 1;
+const LAST_ID: u32 = 0x7FFF;
+/// Пункти «RustCommander» отримують ID від цього числа.
+const RUSTCOMMANDER_ID: u32 = 0x8000;
+const CMF_CANRENAME: u32 = 0x10;
+
+/// Як називається підменю «Відкрити за допомогою» Windows різними мовами (малими, без «&» і крапок).
+const OPEN_WITH_NAMES: &[&str] = &["відкрити за допомогою", "open with", "öffnen mit", "abrir con", "ouvrir avec", "otwórz za pomocą", "открыть с помощью"];
+
+/// Що вибрав користувач у меню.
+pub enum Picked {
+    Nothing,
+    /// Команду виконала сама оболонка.
+    Invoked,
+    /// «Видалити» / «Перейменувати» з меню Windows — виконає «RustCommander» сама (з журналом і перейменуванням у списку).
+    Delete,
+    Rename,
+    /// «Властивості» одного файлу чи теки — власне вікно «RustCommander» (`propwin`).
+    Properties(PathBuf),
+    /// Пункт «RustCommander».
+    RustCommander(Action),
+}
+
+/// PIDL для шляху; звільняється в Drop.
+struct Pidl(*mut ITEMIDLIST);
+
+impl Pidl {
+    fn new(p: &Path) -> Option<Pidl> {
+        let w = wide(p);
+        let mut out: *mut ITEMIDLIST = null_mut();
+        unsafe { SHParseDisplayName(PCWSTR(w.as_ptr()), None, &mut out, 0, None).ok()? };
+        (!out.is_null()).then_some(Pidl(out))
+    }
+}
+
+impl Drop for Pidl {
+    fn drop(&mut self) {
+        unsafe { windows::Win32::System::Com::CoTaskMemFree(Some(self.0 as *const c_void)) };
+    }
+}
+
+/// IContextMenu для файлів (одна батьківська тека) або для фону теки.
+unsafe fn context_menu(hwnd: HWND, files: &[PathBuf], background: Option<&Path>) -> Result<IContextMenu, String> {
+    if let Some(dir) = background {
+        let p = Pidl::new(dir).ok_or(crate::i18n::t("Тека недоступна для оболонки"))?;
+        let folder: IShellFolder = SHBindToObject(None, p.0, None).map_err(|_| crate::i18n::t("Не вдалося відкрити теку в оболонці").to_string())?;
+        return folder.CreateViewObject(hwnd).map_err(|_| crate::i18n::t("Меню теки недоступне").into());
+    }
+    // елементи мають бути з однієї батьківської теки (у дисків батька немає — це «Цей ПК»)
+    let parent = files.first().ok_or(crate::i18n::t("Нічого не вибрано"))?.parent();
+    let mut full = Vec::new();
+    for f in files.iter().filter(|f| f.parent() == parent) {
+        full.push(Pidl::new(f).ok_or_else(|| crate::tr!("«{}» недоступний для оболонки", f.display()))?);
+    }
+    let mut folder: Option<IShellFolder> = None;
+    let mut children: Vec<*const ITEMIDLIST> = Vec::new();
+    for p in &full {
+        let mut last: *mut ITEMIDLIST = null_mut();
+        let Ok(f) = SHBindToParent::<IShellFolder>(p.0, Some(&mut last)) else { continue };
+        if folder.is_none() {
+            folder = Some(f);
+        }
+        children.push(last); // вказує всередину `full`, живе до кінця функції
+    }
+    let folder = folder.filter(|_| !children.is_empty()).ok_or(crate::i18n::t("Не вдалося отримати меню оболонки"))?;
+    folder.GetUIObjectOf(hwnd, &children, None).map_err(|_| crate::i18n::t("Меню оболонки недоступне").into())
+}
+
+/// Обидва інтерфейси для пересилання повідомлень меню (на час показу).
+struct MsgTarget {
+    cm2: Option<IContextMenu2>,
+    cm3: Option<IContextMenu3>,
+}
+
+unsafe extern "system" fn subclass_proc(hwnd: *mut c_void, msg: u32, wp: usize, lp: isize, _id: usize, data: usize) -> isize {
+    use windows_sys::Win32::UI::Shell::DefSubclassProc;
+    const WM_DRAWITEM: u32 = 0x2B;
+    const WM_MEASUREITEM: u32 = 0x2C;
+    const WM_INITMENUPOPUP: u32 = 0x117;
+    const WM_MENUCHAR: u32 = 0x120;
+    if matches!(msg, WM_DRAWITEM | WM_MEASUREITEM | WM_INITMENUPOPUP | WM_MENUCHAR) {
+        let t = &*(data as *const MsgTarget);
+        if let Some(cm3) = &t.cm3 {
+            let mut res = LRESULT(0);
+            if cm3.HandleMenuMsg2(msg, WPARAM(wp), LPARAM(lp), Some(&mut res)).is_ok() {
+                return res.0;
+            }
+        } else if let Some(cm2) = &t.cm2 {
+            if cm2.HandleMenuMsg(msg, WPARAM(wp), LPARAM(lp)).is_ok() {
+                return 0;
+            }
+        }
+    }
+    DefSubclassProc(hwnd as _, msg, wp, lp)
+}
+
+/// Кольоровий кружечок 16×16 (32 біт з альфою) для пункту меню; кешується на весь час роботи.
+/// Значок набору меню як малюнок 16×16 для нативного меню (32-біт DIB, премультиплікований BGRA; кеш на весь час роботи).
+fn icon_bitmap(name: &'static str, rgb: [u8; 3]) -> *mut c_void {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use windows_sys::Win32::Graphics::Gdi::{CreateDIBSection, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS};
+    static CACHE: Mutex<Option<HashMap<(&'static str, [u8; 3]), isize>>> = Mutex::new(None);
+    let mut g = CACHE.lock().unwrap();
+    let map = g.get_or_insert_with(HashMap::new);
+    if let Some(h) = map.get(&(name, rgb)) {
+        return *h as *mut c_void;
+    }
+    const N: i32 = 16;
+    let Some(src) = crate::menuicons::pixels(name, eframe::egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]), N as u32) else { return null_mut() };
+    unsafe {
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = N;
+        bi.bmiHeader.biHeight = -N;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        let mut bits: *mut c_void = null_mut();
+        let h = CreateDIBSection(null_mut(), &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+        if h.is_null() || bits.is_null() {
+            return null_mut();
+        }
+        let px = std::slice::from_raw_parts_mut(bits as *mut u8, (N * N * 4) as usize);
+        // RGBA → BGRA (обидва премультипліковані)
+        for (d, s) in px.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
+            d.copy_from_slice(&[s[2], s[1], s[0], s[3]]);
+        }
+        map.insert((name, rgb), h as isize);
+        h as *mut c_void
+    }
+}
+
+fn dot_bitmap(rgb: [u8; 3]) -> *mut c_void {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use windows_sys::Win32::Graphics::Gdi::{CreateDIBSection, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS};
+    static CACHE: Mutex<Option<HashMap<[u8; 3], isize>>> = Mutex::new(None);
+    let mut g = CACHE.lock().unwrap();
+    let map = g.get_or_insert_with(HashMap::new);
+    if let Some(h) = map.get(&rgb) {
+        return *h as *mut c_void;
+    }
+    const N: i32 = 16;
+    unsafe {
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = N;
+        bi.bmiHeader.biHeight = -N;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        let mut bits: *mut c_void = null_mut();
+        let h = CreateDIBSection(null_mut(), &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+        if h.is_null() || bits.is_null() {
+            return null_mut();
+        }
+        let px = std::slice::from_raw_parts_mut(bits as *mut u8, (N * N * 4) as usize);
+        let (cx, cy, r) = (7.5f32, 7.5f32, 5.5f32);
+        for y in 0..N {
+            for x in 0..N {
+                let d = ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt();
+                let a = (r + 0.5 - d).clamp(0.0, 1.0);
+                let i = ((y * N + x) * 4) as usize;
+                // BGRA, премультиплікований
+                px[i] = (rgb[2] as f32 * a) as u8;
+                px[i + 1] = (rgb[1] as f32 * a) as u8;
+                px[i + 2] = (rgb[0] as f32 * a) as u8;
+                px[i + 3] = (255.0 * a) as u8;
+            }
+        }
+        map.insert(rgb, h as isize);
+        h as *mut c_void
+    }
+}
+
+unsafe fn set_item_bitmap(menu: *mut c_void, id: u32, bmp: *mut c_void) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SetMenuItemInfoW, MENUITEMINFOW, MIIM_BITMAP};
+    if bmp.is_null() {
+        return;
+    }
+    let mut mi: MENUITEMINFOW = std::mem::zeroed();
+    mi.cbSize = std::mem::size_of::<MENUITEMINFOW>() as u32;
+    mi.fMask = MIIM_BITMAP;
+    mi.hbmpItem = bmp as _;
+    SetMenuItemInfoW(menu as _, id, 0, &mi);
+}
+
+/// Додати пункти «RustCommander» в нативне меню; дії складаються в `acts`, ID = RUSTCOMMANDER_ID + індекс.
+unsafe fn append(menu: *mut c_void, items: Vec<MI>, acts: &mut Vec<Action>) {
+    insert(menu, u32::MAX, items, acts);
+}
+
+/// Те саме, але з позиції `at` (`u32::MAX` — у кінець).
+unsafe fn insert(menu: *mut c_void, mut at: u32, items: Vec<MI>, acts: &mut Vec<Action>) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, InsertMenuW};
+    const MF_GRAYED: u32 = 0x1;
+    const MF_CHECKED: u32 = 0x8;
+    const MF_POPUP: u32 = 0x10;
+    const MF_SEPARATOR: u32 = 0x800;
+    const MF_BYPOSITION: u32 = 0x400;
+    let mut put = |f: u32, id: usize, text: *const u16| {
+        InsertMenuW(menu as _, at, MF_BYPOSITION | f, id, text);
+        if at != u32::MAX {
+            at += 1;
+        }
+    };
+    for it in items {
+        match it {
+            MI::Sep => put(MF_SEPARATOR, 0, null()),
+            MI::Item { text, key, action, checked, enabled } => {
+                let id = RUSTCOMMANDER_ID as usize + acts.len();
+                acts.push(action);
+                let text = crate::i18n::t(&text).to_string();
+                let t = if key.is_empty() { text } else { format!("{text}\t{}", crate::i18n::t(&key)) };
+                let f = if checked { MF_CHECKED } else { 0 } | if enabled { 0 } else { MF_GRAYED };
+                put(f, id, wide(&t).as_ptr());
+            }
+            MI::Color { text, action, rgb } => {
+                let id = RUSTCOMMANDER_ID as usize + acts.len();
+                acts.push(action);
+                put(0, id, wide(crate::i18n::t(&text)).as_ptr());
+                set_item_bitmap(menu, id as u32, dot_bitmap(rgb));
+            }
+            MI::Icon { text, action, icon, rgb } => {
+                let id = RUSTCOMMANDER_ID as usize + acts.len();
+                acts.push(action);
+                put(0, id, wide(crate::i18n::t(&text)).as_ptr());
+                set_item_bitmap(menu, id as u32, icon_bitmap(icon, rgb));
+            }
+            // програма з «Відкрити за допомогою ▸»: назва не перекладається, значок — її власний
+            MI::App { text, action, icon } => {
+                let id = RUSTCOMMANDER_ID as usize + acts.len();
+                acts.push(action);
+                put(0, id, wide(&text).as_ptr());
+                if let Some(px) = icon {
+                    set_item_bitmap(menu, id as u32, rgba_bitmap(&px));
+                }
+            }
+            MI::Sub(t, v) => {
+                let sub = CreatePopupMenu();
+                append(sub as _, v, acts);
+                put(MF_POPUP, sub as usize, wide(crate::i18n::t(&t)).as_ptr());
+            }
+        }
+    }
+}
+
+/// Значок програми (RGBA, не премультиплікований) → 32-біт DIB для пункту меню. Не кешується:
+/// таких пунктів кілька на меню, а меню звільняє свої бітмапи не саме — невеликий витік навмисно
+/// обмежено кешем за вмістом.
+fn rgba_bitmap(px: &(usize, usize, Vec<u8>)) -> *mut c_void {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use windows_sys::Win32::Graphics::Gdi::{CreateDIBSection, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS};
+    static CACHE: Mutex<Option<HashMap<u64, isize>>> = Mutex::new(None);
+    let (w, h, rgba) = px;
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut s = std::collections::hash_map::DefaultHasher::new();
+        (w, h, rgba).hash(&mut s);
+        s.finish()
+    };
+    let mut g = CACHE.lock().unwrap();
+    let map = g.get_or_insert_with(HashMap::new);
+    if let Some(b) = map.get(&key) {
+        return *b as *mut c_void;
+    }
+    unsafe {
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = *w as i32;
+        bi.bmiHeader.biHeight = -(*h as i32);
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        let mut bits: *mut c_void = null_mut();
+        let b = CreateDIBSection(null_mut(), &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+        if b.is_null() || bits.is_null() || rgba.len() < w * h * 4 {
+            return null_mut();
+        }
+        let out = std::slice::from_raw_parts_mut(bits as *mut u8, w * h * 4);
+        // RGBA → BGRA, премультиплікований
+        for (d, s) in out.chunks_exact_mut(4).zip(rgba.chunks_exact(4)) {
+            let a = s[3] as u32;
+            d.copy_from_slice(&[(s[2] as u32 * a / 255) as u8, (s[1] as u32 * a / 255) as u8, (s[0] as u32 * a / 255) as u8, s[3]]);
+        }
+        map.insert(key, b as isize);
+        b as *mut c_void
+    }
+}
+
+/// Показати одне спільне меню біля курсора: пункти Windows (Провідник, програми) + пункти «RustCommander».
+/// `files` порожній і `background` None — лише пункти «RustCommander».
+/// `extended` — розширене меню Windows (як Shift+правий клік у Провіднику).
+/// `intercept` — «Видалити»/«Перейменувати» повертаються «RustCommander», а не виконуються оболонкою.
+pub fn show(files: &[PathBuf], background: Option<&Path>, extended: bool, intercept: bool, extra: Vec<MI>) -> Result<Picked, String> {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+    use windows_sys::Win32::UI::Shell::{RemoveWindowSubclass, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        AppendMenuW, CreatePopupMenu, DeleteMenu, DestroyMenu, GetCursorPos, GetForegroundWindow, GetMenuItemCount, GetMenuStringW,
+        TrackPopupMenuEx, MF_BYPOSITION,
+    };
+
+    unsafe {
+        let mut raw_hwnd = GetActiveWindow() as *mut c_void;
+        if raw_hwnd.is_null() {
+            raw_hwnd = GetForegroundWindow() as *mut c_void;
+        }
+        let hwnd = HWND(raw_hwnd);
+        let menu = CreatePopupMenu();
+        // меню Windows (якщо оболонка його дає)
+        let mut cm: Option<IContextMenu> = None;
+        if !files.is_empty() || background.is_some() {
+            if let Ok(c) = context_menu(hwnd, files, background) {
+                let flags = CMF_EXPLORE | CMF_CANRENAME | if extended { CMF_EXTENDEDVERBS } else { 0 };
+                if c.QueryContextMenu(HMENU(menu as _), 0, FIRST_ID, LAST_ID, flags).is_ok() {
+                    cm = Some(c);
+                }
+            }
+        }
+        // пункти «RustCommander»
+        let mut acts: Vec<Action> = Vec::new();
+        let mut extra = extra;
+        // «Відкрити за допомогою…» «RustCommander» — на місце однойменного підменю Windows (його розширення
+        // заповнює пункти на льоту й буває порожнім чи відсутнім), інакше — одразу після «Відкрити»
+        let is_ow = |m: &MI| matches!(m, MI::Sub(_, v) if v.iter().any(|x| matches!(x, MI::Item { action: Action::ChooseDefault(_), .. })));
+        if let (true, Some(i)) = (cm.is_some(), extra.iter().position(is_ow)) {
+            let group = vec![extra.remove(i)];
+            if i == 0 && matches!(extra.first(), Some(MI::Sep)) {
+                extra.remove(0);
+            }
+            let n = GetMenuItemCount(menu).max(0);
+            let mut at = n.min(1);
+            for k in 0..n {
+                let mut t = [0u16; 128];
+                let len = GetMenuStringW(menu, k as u32, t.as_mut_ptr(), t.len() as i32, MF_BYPOSITION) as usize;
+                let label = String::from_utf16_lossy(&t[..len.min(t.len())]).replace('&', "").trim_end_matches(['.', '…']).trim().to_lowercase();
+                if OPEN_WITH_NAMES.contains(&label.as_str()) {
+                    DeleteMenu(menu, k as u32, MF_BYPOSITION);
+                    at = k;
+                    break;
+                }
+            }
+            insert(menu as _, at as u32, group, &mut acts);
+        }
+        if !extra.is_empty() {
+            if GetMenuItemCount(menu) > 0 {
+                AppendMenuW(menu, 0x800, 0, null());
+            }
+            append(menu as _, extra, &mut acts);
+        }
+        if GetMenuItemCount(menu) <= 0 {
+            DestroyMenu(menu);
+            return Ok(Picked::Nothing);
+        }
+        let target = Box::new(MsgTarget {
+            cm2: cm.as_ref().and_then(|c| c.cast().ok()),
+            cm3: cm.as_ref().and_then(|c| c.cast().ok()),
+        });
+        let tptr = &*target as *const MsgTarget as usize;
+        let subclassed = cm.is_some() && SetWindowSubclass(raw_hwnd as _, Some(subclass_proc), 0x7E4A, tptr) != 0;
+        let mut pt = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        GetCursorPos(&mut pt);
+        // TPM_RETURNCMD (0x100) | TPM_RIGHTBUTTON (0x2)
+        let cmd = TrackPopupMenuEx(menu, 0x100 | 0x2, pt.x, pt.y, raw_hwnd as _, null()) as u32;
+        if subclassed {
+            RemoveWindowSubclass(raw_hwnd as _, Some(subclass_proc), 0x7E4A);
+        }
+        let mut result = Ok(Picked::Nothing);
+        if cmd >= RUSTCOMMANDER_ID {
+            let i = (cmd - RUSTCOMMANDER_ID) as usize;
+            if i < acts.len() {
+                result = Ok(Picked::RustCommander(acts.swap_remove(i)));
+            }
+        } else if let (true, Some(cm)) = (cmd >= FIRST_ID, &cm) {
+            let id = (cmd - FIRST_ID) as usize;
+            let mut buf = [0u16; 128];
+            let verb = if cm.GetCommandString(id, GCS_VERBW, None, PSTR(buf.as_mut_ptr() as *mut u8), buf.len() as u32).is_ok() {
+                let n = buf.iter().position(|&c| c == 0).unwrap_or(0);
+                String::from_utf16_lossy(&buf[..n]).to_lowercase()
+            } else {
+                String::new()
+            };
+            // кілька файлів і мережа — стандартне вікно Windows; диски — власне (0.46.4)
+            let own_props = match (files, background) {
+                ([f], _) => Some(f.as_path()),
+                ([], bg) => bg,
+                _ => None,
+            }
+            .filter(|p| !crate::win::is_net_path(p))
+            .map(Path::to_path_buf);
+            result = match verb.as_str() {
+                "delete" if intercept => Ok(Picked::Delete),
+                "rename" if intercept => Ok(Picked::Rename),
+                "properties" if own_props.is_some() => Ok(Picked::Properties(own_props.unwrap())),
+                _ => {
+                    let dir_w = background.or_else(|| files.first().and_then(|f| f.parent())).map(wide);
+                    let info = CMINVOKECOMMANDINFOEX {
+                        cbSize: size_of::<CMINVOKECOMMANDINFOEX>() as u32,
+                        // CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE | (CMIC_MASK_SHIFT_DOWN)
+                        fMask: 0x4000 | 0x2000_0000 | if extended { 0x1000_0000 } else { 0 },
+                        hwnd,
+                        lpVerb: PCSTR(id as *const u8),
+                        nShow: 1,
+                        lpVerbW: PCWSTR(id as *const u16),
+                        lpDirectoryW: dir_w.as_ref().map_or(PCWSTR::null(), |d| PCWSTR(d.as_ptr())),
+                        ptInvoke: POINT { x: pt.x, y: pt.y },
+                        ..Default::default()
+                    };
+                    match cm.InvokeCommand(&info as *const CMINVOKECOMMANDINFOEX as *const CMINVOKECOMMANDINFO) {
+                        // 0x800704C7 — користувач скасував
+                        Err(e) if e.code().0 != 0x8007_04C7_u32 as i32 => Err(format!("Команду меню не виконано (0x{:08X})", e.code().0 as u32)),
+                        _ => Ok(Picked::Invoked),
+                    }
+                }
+            };
+        }
+        drop(target);
+        DestroyMenu(menu);
+        result
+    }
+}
+
+/// Розігріти меню Windows у фоні. Перший показ меню оболонки після запуску триває близько
+/// секунди: Windows завантажує розширення меню всіх програм (архіватори, антивірус, хмари).
+/// Тут вони завантажуються заздалегідь у фоновому потоці, тож перший правий клік не чекає.
+pub fn warm_up(ctx: eframe::egui::Context) {
+    // черга типів файлів приймає одразу: теки, відкриті під час запуску, чекають у ній
+    let (tx, rx) = std::sync::mpsc::channel::<PathBuf>();
+    *TYPES.lock().unwrap() = Some(tx);
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        crate::win::com_init();
+        let file = std::env::current_exe().ok();
+        let dir = std::env::var_os("SystemRoot").map(PathBuf::from).or_else(|| file.as_ref().and_then(|f| f.parent().map(Path::to_path_buf)));
+        // файл, тека, фон теки, диск — у кожного свій набір розширень
+        let mut targets: Vec<(Vec<PathBuf>, Option<PathBuf>)> = Vec::new();
+        targets.extend(file.map(|f| (vec![f], None)));
+        if let Some(d) = dir {
+            targets.push((vec![d.clone()], None));
+            targets.push((Vec::new(), Some(d.clone())));
+            targets.extend(d.ancestors().last().map(|root| (vec![root.to_path_buf()], None)));
+        }
+        for (files, bg) in targets {
+            unsafe { query_once(&files, bg.as_deref()) };
+        }
+        WARM.store(1, std::sync::atomic::Ordering::Relaxed);
+        ctx.request_repaint();
+        // далі — типи файлів з відкритих тек (`warm_types`)
+        for p in rx {
+            unsafe { query_once(&[p], None) };
+        }
+    });
+}
+
+static TYPES: std::sync::Mutex<Option<std::sync::mpsc::Sender<PathBuf>>> = std::sync::Mutex::new(None);
+static SEEN: std::sync::Mutex<Option<std::collections::HashSet<String>>> = std::sync::Mutex::new(None);
+
+/// Розширення меню Windows довантажуються окремо для кожного типу файлів (≈ 0,3 с на перший
+/// правий клік по теці, .png тощо), але один раз на процес. Тому після відкриття теки по одному
+/// файлу кожного нового типу віддається фоновому потоку розігріву. `items` — (шлях, чи тека).
+pub fn warm_types<'a>(items: impl Iterator<Item = (&'a Path, bool)>) {
+    let tx = TYPES.lock().unwrap();
+    let Some(tx) = tx.as_ref() else { return };
+    let mut seen = SEEN.lock().unwrap();
+    let seen = seen.get_or_insert_with(Default::default);
+    let mut left = 24; // не більше за раз
+    for (p, dir) in items {
+        if left == 0 {
+            break;
+        }
+        // лише локальні диски: мережеві шляхи можуть відповідати довго
+        let s = p.as_os_str().to_string_lossy();
+        if s.as_bytes().get(1) != Some(&b':') {
+            return;
+        }
+        let key = if dir { "<dir>".to_string() } else { p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default() };
+        if seen.insert(key) {
+            left -= 1;
+            let _ = tx.send(p.to_path_buf());
+        }
+    }
+}
+
+/// 0 — ще ні, 1 — розширення завантажено у фоні, 2 — готовий і потік вікна.
+static WARM: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Другий крок розігріву — у потоці вікна (у нього свої об'єкти оболонки, ще ≈ 0,4 с на перший
+/// показ). Виконується один раз у спокійному кадрі: без натиснутих клавіш і руху миші.
+pub fn warm_ui(ctx: &eframe::egui::Context) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if WARM.load(Relaxed) != 1 {
+        return;
+    }
+    let idle = ctx.input(|i| i.events.is_empty() && !i.pointer.any_down() && i.pointer.velocity() == eframe::egui::Vec2::ZERO);
+    if !idle {
+        ctx.request_repaint_after(std::time::Duration::from_millis(400));
+        return;
+    }
+    WARM.store(2, Relaxed);
+    if let Ok(f) = std::env::current_exe() {
+        unsafe {
+            query_once(&[f.clone()], None);
+            if let Some(d) = f.parent() {
+                query_once(&[d.to_path_buf()], None);
+                query_once(&[], Some(d));
+            }
+        }
+    }
+}
+
+/// Побудувати меню оболонки в тимчасовому меню й одразу знищити його.
+unsafe fn query_once(files: &[PathBuf], background: Option<&Path>) -> i32 {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu, GetMenuItemCount};
+    let menu = CreatePopupMenu();
+    if let Ok(c) = context_menu(HWND(null_mut()), files, background) {
+        let _ = c.QueryContextMenu(HMENU(menu as _), 0, FIRST_ID, LAST_ID, CMF_EXPLORE | CMF_CANRENAME);
+    }
+    let n = GetMenuItemCount(menu);
+    DestroyMenu(menu);
+    n
+}
+
+#[cfg(test)]
+mod timing {
+    use super::*;
+
+    /// «Властивості» в меню Windows мають назву «properties» — за нею відкривається вікно «RustCommander».
+    #[test]
+    fn properties_verb() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu, GetMenuItemCount, GetMenuItemID};
+        crate::win::com_init();
+        let f = std::env::current_exe().unwrap();
+        unsafe {
+            let menu = CreatePopupMenu();
+            let cm = context_menu(HWND(null_mut()), &[f], None).unwrap();
+            cm.QueryContextMenu(HMENU(menu as _), 0, FIRST_ID, LAST_ID, CMF_EXPLORE).unwrap();
+            let found = (0..GetMenuItemCount(menu)).map(|i| GetMenuItemID(menu, i)).filter(|id| (FIRST_ID..=LAST_ID).contains(id)).any(|id| {
+                let mut buf = [0u16; 128];
+                let ok = cm.GetCommandString((id - FIRST_ID) as usize, GCS_VERBW, None, PSTR(buf.as_mut_ptr() as *mut u8), buf.len() as u32).is_ok();
+                let n = buf.iter().position(|&c| c == 0).unwrap_or(0);
+                ok && String::from_utf16_lossy(&buf[..n]).eq_ignore_ascii_case("properties")
+            });
+            DestroyMenu(menu);
+            assert!(found);
+        }
+    }
+
+    /// Скільки часу оболонка будує своє меню: уперше в іншому потоці (як `warm_up`), далі — тут
+    /// (`cargo test menu_timing -- --ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn menu_timing() {
+        let f = std::env::current_exe().unwrap();
+        let f2 = f.clone();
+        let t = std::time::Instant::now();
+        std::thread::spawn(move || {
+            crate::win::com_init();
+            unsafe { query_once(&[f2], None) };
+            // RUSTCOMMANDER_MENU_WARM=1 — ті самі файли спершу у фоновому потоці
+            if std::env::var("RUSTCOMMANDER_MENU_WARM").is_ok() {
+                for p in std::env::var("RUSTCOMMANDER_MENU_FILES").unwrap_or_default().split(';').filter(|s| !s.is_empty()) {
+                    let t = std::time::Instant::now();
+                    unsafe { query_once(&[PathBuf::from(p)], None) };
+                    println!("thread {p}: {:?}", t.elapsed());
+                }
+            }
+        })
+        .join()
+        .unwrap();
+        println!("warm-up thread: {:?}", t.elapsed());
+        crate::win::com_init();
+        for round in 0..3 {
+            let t = std::time::Instant::now();
+            let n = unsafe { query_once(&[f.clone()], None) };
+            println!("round {round}: {:?}, items {n}", t.elapsed());
+        }
+        // свої файли: RUSTCOMMANDER_MENU_FILES=шлях;шлях — кожен двічі (перший раз довантажуються розширення типу)
+        for p in std::env::var("RUSTCOMMANDER_MENU_FILES").unwrap_or_default().split(';').filter(|s| !s.is_empty()) {
+            for round in 0..2 {
+                let t = std::time::Instant::now();
+                let n = unsafe { query_once(&[PathBuf::from(p)], None) };
+                println!("{p} #{round}: {:?}, items {n}", t.elapsed());
+            }
+        }
+    }
+}
+
+/// «Вибрати іншу програму» через меню файла — так само, як це робить Провідник: лише цим шляхом
+/// Windows 11 показує вікно вибору з кнопкою «Завжди» (SHOpenWithDialog і OpenAs_RunDLL дають тільки
+/// «Лише один раз»). Викликати у фоновому потоці з COM; false — меню оболонки недоступне.
+pub fn run_openas(file: &Path, owner: isize) -> bool {
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu};
+        let hwnd = HWND(owner as _);
+        let Ok(cm) = context_menu(hwnd, &[file.to_path_buf()], None) else { return false };
+        let menu = CreatePopupMenu();
+        let _ = cm.QueryContextMenu(HMENU(menu as _), 0, FIRST_ID, LAST_ID, CMF_NORMAL);
+        let w = wide("openas");
+        let dir_w = file.parent().map(wide);
+        let info = CMINVOKECOMMANDINFOEX {
+            cbSize: size_of::<CMINVOKECOMMANDINFOEX>() as u32,
+            fMask: 0x4000, // CMIC_MASK_UNICODE
+            hwnd,
+            lpVerb: PCSTR(b"openas\0".as_ptr()),
+            lpVerbW: PCWSTR(w.as_ptr()),
+            lpDirectoryW: dir_w.as_ref().map_or(PCWSTR::null(), |d| PCWSTR(d.as_ptr())),
+            nShow: 1,
+            ..Default::default()
+        };
+        let ok = cm.InvokeCommand(&info as *const CMINVOKECOMMANDINFOEX as *const CMINVOKECOMMANDINFO).is_ok();
+        DestroyMenu(menu);
+        ok
+    }
+}

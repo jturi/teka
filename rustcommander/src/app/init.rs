@@ -1,0 +1,525 @@
+//! Запуск і збереження: `App::new`, фоновий режим і вікно першого запуску, `save_config` (винесено з app.rs, 0.34).
+
+use super::*;
+
+/// Стеження за теками: змінені теки — у `changed`.
+fn dir_watcher(changed: Arc<Mutex<HashSet<PathBuf>>>, ctx: egui::Context) -> Option<notify::RecommendedWatcher> {
+    notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        if let Ok(ev) = res {
+            if matches!(ev.kind, notify::EventKind::Access(_)) {
+                return;
+            }
+            if let Ok(mut s) = changed.lock() {
+                for p in ev.paths {
+                    if let Some(par) = p.parent() {
+                        s.insert(par.to_path_buf());
+                    }
+                }
+            }
+            ctx.request_repaint_after(Duration::from_millis(50));
+        }
+    })
+    .ok()
+}
+
+/// Стеження за теками в окремому потоці: `watch` і `unwatch` чекають на відповідь мережі чи диска.
+/// Мережеві й локальні теки — у різних потоках, щоб недоступний сервер не тримав локальних.
+/// У канал надсилається весь набір потрібних тек.
+fn net_watcher(changed: Arc<Mutex<HashSet<PathBuf>>>, ctx: egui::Context) -> std::sync::mpsc::Sender<HashSet<PathBuf>> {
+    use notify::Watcher;
+    let (tx, rx) = std::sync::mpsc::channel::<HashSet<PathBuf>>();
+    let _ = std::thread::Builder::new().name("net-watch".into()).spawn(move || {
+        let mut watcher = None;
+        let mut cur: HashSet<PathBuf> = HashSet::new();
+        while let Ok(mut want) = rx.recv() {
+            while let Ok(newer) = rx.try_recv() {
+                want = newer;
+            }
+            if watcher.is_none() && !want.is_empty() {
+                watcher = dir_watcher(changed.clone(), ctx.clone());
+            }
+            let Some(w) = &mut watcher else { continue };
+            for d in cur.difference(&want) {
+                let _ = w.unwatch(d);
+            }
+            cur.retain(|d| want.contains(d));
+            for d in want {
+                if !cur.contains(&d) && w.watch(&d, notify::RecursiveMode::NonRecursive).is_ok() {
+                    cur.insert(d);
+                }
+            }
+        }
+    });
+    tx
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext<'_>, cfg: Config, startup: Vec<String>) -> Self {
+        // запис минулого запуску — до того, як цей запуск зможе зробити власний
+        let crash_report = crate::crashlog::take_new().map(|s| (s, true));
+        // канал — найперше: поки триває запуск, повторний запуск має знайти цю «RustCommander», а не відкрити другу
+        let inbox: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(startup));
+        crate::system::start_server(cc.egui_ctx.clone(), inbox.clone());
+        win::set_drives_waker(cc.egui_ctx.clone());
+        setup_style(&cc.egui_ctx);
+        crate::theme::apply(&cc.egui_ctx, &cfg.theme);
+        crate::copier::set_ctx(cc.egui_ctx.clone());
+        crate::copier::set_prefs(cfg.nav.copy_conflict, cfg.nav.copy_clear_ro, cfg.nav.copy_unbuffered, cfg.nav.copy_threads);
+        crate::jobs::set_log(Some(crate::config::path().with_file_name("rustcommander-journal.csv")));
+        crate::tools::set_labels(&cfg.nav.label_defs);
+        crate::i18n::set(&cfg.nav.lang);
+        crate::evalcol::set_cols(&cfg.nav.custom_cols);
+        crate::findex::apply_prefs(cfg.nav.index_on, &cfg.nav.index_roots, cfg.nav.index_refresh);
+        crate::settings::set_backup_dir(&cfg.nav.backup_dir);
+        crate::settings::set_auto_backup(cfg.nav.backup_auto, cfg.nav.backup_days, cfg.nav.backup_keep);
+        crate::settings::start_auto_backup();
+        crate::decoders::set_ext(&cfg.nav.ext_decoders);
+        crate::cloud::set_ids(crate::cloud::ids_of(&cfg.nav));
+        crate::cloud::set_store(Some(crate::config::path().with_file_name("rustcommander-cloud.dat")));
+        crate::cloud::set_waker(cc.egui_ctx.clone());
+        // оновлення: прибрати рештки попереднього, перевірити нову версію у фоні
+        crate::update::cleanup();
+        std::thread::spawn(|| crate::archive::clean_temp(false));
+        crate::update::set_waker(cc.egui_ctx.clone());
+        if cfg.nav.update_check {
+            crate::update::check();
+        }
+        // після оновлення чи перенесення exe — команди заміни Провідника мають вести сюди
+        crate::system::refresh_explorer_commands();
+        let hotkey = if cfg.hotkey { crate::system::Hotkey::start(cc.egui_ctx.clone()).ok() } else { None };
+        crate::system::remember_main();
+        win::watch_drives();
+        crate::crashlog::watch_hangs();
+        crate::shellmenu::warm_up(cc.egui_ctx.clone());
+        let started_bg = std::env::args().any(|a| a == "--background");
+        if cfg.nav.autostart {
+            // оновити шлях у ключі Run (exe могли перенести), не перехоплюючи автозапуск іншої копії
+            crate::background::refresh_autostart();
+        }
+        let tray = (cfg.nav.background || cfg.nav.autostart || started_bg).then(|| crate::background::Tray::start(cc.egui_ctx.clone()).ok()).flatten();
+        let desk = cfg.nav.desktop_dbl.then(|| crate::background::DesktopHook::start(cc.egui_ctx.clone()).ok()).flatten();
+        let welcome = (!cfg.welcomed).then(crate::background::Welcome::default);
+
+        let known: Vec<(String, PathBuf)> = [
+            (crate::i18n::t("Робочий стіл"), folders::DESKTOP),
+            (crate::i18n::t("Документи"), folders::DOCUMENTS),
+            (crate::i18n::t("Завантаження"), folders::DOWNLOADS),
+            (crate::i18n::t("Зображення"), folders::PICTURES),
+            (crate::i18n::t("Музика"), folders::MUSIC),
+            (crate::i18n::t("Відео"), folders::VIDEOS),
+        ]
+        .iter()
+        .filter_map(|(n, id)| win::known_folder(id).map(|p| (n.to_string(), p)))
+        .collect();
+
+        let deff = cfg.formats.default.clone();
+        let mut panes = panes_from(&cfg);
+        if cfg.nav.startup != 0 {
+            let loc = if cfg.nav.startup == 1 { Loc::ThisPc } else { home_loc(&cfg.nav) };
+            for pane in &mut panes {
+                *pane = Pane { tabs: vec![Tab::new(loc.clone(), deff.clone())], active: 0 };
+            }
+        }
+
+        let changed: Arc<Mutex<HashSet<PathBuf>>> = Arc::default();
+        let disk_watch = net_watcher(changed.clone(), cc.egui_ctx.clone());
+        let net_watch = net_watcher(changed.clone(), cc.egui_ctx.clone());
+
+        App {
+            panes,
+            active: cfg.active.min(1),
+            dual: cfg.dual,
+            show_tree: cfg.tree,
+            show_hidden: cfg.hidden,
+            favorites: cfg.favorites.iter().map(PathBuf::from).collect(),
+            known,
+            icons: { let mut i = Icons::default(); i.prewarm(&cc.egui_ctx); i },
+            types: TypeNames::default(),
+            drives: win::drives(),
+            tree: Tree::default(),
+            actions: Vec::new(),
+            dialog: None,
+            status: None,
+            jobs: Jobs::new(cc.egui_ctx.clone()),
+            labels: cfg.labels.clone(),
+            status_marks: cfg.status_marks.clone(),
+            collections: cfg.collections.clone(),
+            disk_watch,
+            watched: HashSet::new(),
+            changed,
+            last_reload: Instant::now(),
+            typeahead: (String::new(), Instant::now()),
+            linked: false,
+            link_prev: [None, None],
+            hover_pane: None,
+            focus_quick: false,
+            update_win: false,
+            crash_report,
+            text_focus: false,
+            paste_was_down: false,
+            window: cfg.window,
+            window_rect: cfg.window_rect,
+            sizes: DirSizes::new(cc.egui_ctx.clone()),
+            thumbs: Thumbs::new(cc.egui_ctx.clone()),
+            formats: cfg.formats,
+            folder_sizes: cfg.folder_sizes,
+            manual_sizes: HashSet::new(),
+            hover_size: None,
+            hover_done: HashSet::new(),
+            place: None,
+            sizes_dirty: true,
+            viewer: Viewer::default(),
+            show_viewer: cfg.viewer,
+            rects: [Rect::NOTHING; 2],
+            searches: Default::default(),
+            next_search: 1,
+            find: {
+                let mut f = FindPanel::new(cfg.find.clone(), cfg.find_presets.clone());
+                f.collapsed = cfg.find_collapsed;
+                f
+            },
+            find_open: cfg.find_open,
+            find_height: cfg.find_height,
+            split_h: if cfg.split_h > 0.0 && cfg.split_h < 1.0 { cfg.split_h } else { 0.5 },
+            split_v: if cfg.split_v > 0.0 && cfg.split_v < 1.0 { cfg.split_v } else { 0.5 },
+            find_resize: None,
+            coll_jobs: Default::default(),
+            cols: crate::columns::ColLoader::new(cc.egui_ctx.clone()),
+            col_req: Vec::new(),
+            filters: cfg.filters.clone(),
+            filter_win: None,
+            sync_tasks: cfg.sync_tasks.clone(),
+            rename_presets: cfg.rename_presets.clone(),
+            rename_last: cfg.rename_last.clone(),
+            replace_name: None,
+            manual_orders: cfg.manual_orders.clone(),
+            drives_fmt: cfg.drives_fmt.clone(),
+            menu_from_key: false,
+            menu_edit: false,
+            ev_started: false,
+            ev_prev: Default::default(),
+            ev_times: Vec::new(),
+            ev_sel: None,
+            ev_ops: Vec::new(),
+            ev_tab: None,
+            ev_new: Vec::new(),
+            theme: cfg.theme.clone(),
+            toolbar_hidden: cfg.toolbar_hidden.clone(),
+            toolbar_order: cfg.toolbar_order.clone(),
+            custom: cfg.custom.clone(),
+            hotkey_on: cfg.hotkey,
+            keymap: cfg.keys.clone(),
+            imgviews: Vec::new(),
+            image_viewer: cfg.image_viewer,
+            quick_search: String::new(),
+            ftp_sites: cfg.ftp_sites.clone(),
+            fav_bar: cfg.fav_bar,
+            toolbar_size: cfg.toolbar_size,
+            nav: cfg.nav.clone(),
+            anim: [(Instant::now() - Duration::from_secs(5), 1.0); 2],
+            anim_loc: [Loc::ThisPc, Loc::ThisPc],
+            closed_tabs: Vec::new(),
+            title_themed: false,
+            cloak_frames: 0,
+            home: win::known_folder(&folders::PROFILE),
+            clouds: {
+                let mut v: Vec<(String, PathBuf)> = Vec::new();
+                for var in ["OneDriveConsumer", "OneDriveCommercial", "OneDrive"] {
+                    if let Some(p) = std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_dir()) {
+                        if !v.iter().any(|(_, q)| *q == p) {
+                            let n = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                            v.push((n, p));
+                        }
+                    }
+                }
+                v
+            },
+            script: Default::default(),
+            script_vars: Default::default(),
+            script_if: Vec::new(),
+            script_item: None,
+            rhai_target: None,
+            net_lists: Vec::new(),
+            label_reads: Vec::new(),
+            net_watch,
+            ftp_lists: Vec::new(),
+            hotkey,
+            tray,
+            repaint_watch: Default::default(),
+            copy_win: Default::default(),
+            desk,
+            wine: if crate::system::win_e_replaced() { crate::background::WinEHook::start(cc.egui_ctx.clone()).ok() } else { None },
+            started_bg,
+            hide_frames: if started_bg { 3 } else { 0 },
+            welcome,
+            inbox,
+            ext_paths: Vec::new(),
+            tabs_sig: 0,
+            settings: None,
+            layouts: cfg.layouts.clone(),
+            tab_groups: cfg.tab_groups.clone(),
+            sync: None,
+            dupes: None,
+            props: None,
+            backup_win: None,
+            pending_cfg: None,
+            wins: if cfg.nav.restore_windows { wins::restore(&cfg.extra_windows, &deff) } else { Vec::new() },
+            parked: None,
+            cur_win: 0,
+            next_win: if cfg.nav.restore_windows { cfg.extra_windows.len() as u32 } else { 0 },
+            close_cur: false,
+            ui_win: 0,
+        }
+    }
+
+    /// Застосувати налаштування з rustcommander.json без перезапуску (0.44: після відновлення копії чи
+    /// скидання). Викликається на початку кадру, поки поля `App` — стан головного вікна.
+    /// Вікна інструментів, переглядачі й черга операцій лишаються; вкладки й другі вікна — з `cfg`.
+    pub(super) fn apply_config(&mut self, ctx: &egui::Context, cfg: Config) {
+        crate::theme::apply(ctx, &cfg.theme);
+        crate::copier::set_prefs(cfg.nav.copy_conflict, cfg.nav.copy_clear_ro, cfg.nav.copy_unbuffered, cfg.nav.copy_threads);
+        crate::tools::set_labels(&cfg.nav.label_defs);
+        crate::i18n::set(&cfg.nav.lang);
+        crate::evalcol::set_cols(&cfg.nav.custom_cols);
+        crate::findex::apply_prefs(cfg.nav.index_on, &cfg.nav.index_roots, cfg.nav.index_refresh);
+        crate::settings::set_backup_dir(&cfg.nav.backup_dir);
+        crate::settings::set_auto_backup(cfg.nav.backup_auto, cfg.nav.backup_days, cfg.nav.backup_keep);
+        crate::decoders::set_ext(&cfg.nav.ext_decoders);
+        crate::cloud::set_ids(crate::cloud::ids_of(&cfg.nav));
+        if cfg.hotkey != self.hotkey_on {
+            self.hotkey = if cfg.hotkey { crate::system::Hotkey::start(ctx.clone()).ok() } else { None };
+        }
+        // вкладки й другі вікна; вікна ОС колишніх других вікон закриються, бо їх більше не малюють
+        let deff = cfg.formats.default.clone();
+        self.panes = panes_from(&cfg);
+        self.wins = if cfg.nav.restore_windows { wins::restore(&cfg.extra_windows, &deff) } else { Vec::new() };
+        self.next_win = self.next_win.max(self.wins.len() as u32 + 1000);
+        self.ui_win = 0;
+        self.active = cfg.active.min(1);
+        self.dual = cfg.dual;
+        self.show_tree = cfg.tree;
+        self.show_hidden = cfg.hidden;
+        self.window_rect = cfg.window_rect.or(self.window_rect);
+        self.show_viewer = cfg.viewer;
+        self.favorites = cfg.favorites.iter().map(PathBuf::from).collect();
+        self.labels = cfg.labels;
+        self.status_marks = cfg.status_marks;
+        self.collections = cfg.collections;
+        self.formats = cfg.formats;
+        self.folder_sizes = cfg.folder_sizes;
+        self.sizes_dirty = true;
+        self.find = {
+            let mut f = FindPanel::new(cfg.find, cfg.find_presets);
+            f.collapsed = cfg.find_collapsed;
+            f
+        };
+        self.find_open = cfg.find_open;
+        self.find_height = cfg.find_height;
+        self.split_h = if cfg.split_h > 0.0 && cfg.split_h < 1.0 { cfg.split_h } else { 0.5 };
+        self.split_v = if cfg.split_v > 0.0 && cfg.split_v < 1.0 { cfg.split_v } else { 0.5 };
+        self.filters = cfg.filters;
+        self.sync_tasks = cfg.sync_tasks;
+        self.manual_orders = cfg.manual_orders;
+        self.drives_fmt = cfg.drives_fmt;
+        self.theme = cfg.theme;
+        self.toolbar_hidden = cfg.toolbar_hidden;
+        self.toolbar_order = cfg.toolbar_order;
+        self.custom = cfg.custom;
+        self.hotkey_on = cfg.hotkey;
+        self.keymap = cfg.keys;
+        self.image_viewer = cfg.image_viewer;
+        self.ftp_sites = cfg.ftp_sites;
+        self.fav_bar = cfg.fav_bar;
+        self.toolbar_size = cfg.toolbar_size;
+        self.layouts = cfg.layouts;
+        self.tab_groups = cfg.tab_groups;
+        let bg = cfg.nav.clone();
+        let prev_auto = self.nav.autostart;
+        self.nav = cfg.nav;
+        for v in &mut self.imgviews {
+            v.set_prefs(bg.viewer_bg, bg.viewer_top, bg.viewer_info);
+        }
+        if let Err(e) = self.apply_background(ctx, bg.background, bg.autostart, bg.desktop_dbl, Some(prev_auto)) {
+            self.status(e);
+        }
+        // кеші, що залежать від вкладок і міток
+        self.tree = Tree::default();
+        self.closed_tabs.clear();
+        self.link_prev = [None, None];
+        self.tabs_sig = 0;
+        // заголовок — одразу; `title_themed = false` знову «накрив» би вікно на 4 кадри (блимання)
+        win::set_dark_titlebar(crate::system::main_window(), crate::theme::is_dark());
+        ctx.request_repaint();
+    }
+
+    /// Увімкнути/вимкнути фоновий режим, автозапуск і подвійний клік по робочому столу.
+    /// `prev_autostart` — попереднє значення налаштування: реєстр змінюється лише коли його справді
+    /// перемкнули (None — явний вибір, як у вікні першого запуску); інакше лише `refresh_autostart`.
+    pub(super) fn apply_background(&mut self, ctx: &egui::Context, background: bool, autostart: bool, desktop_dbl: bool, prev_autostart: Option<bool>) -> Result<(), String> {
+        let mut err = Ok(());
+        if prev_autostart != Some(autostart) {
+            if autostart != crate::background::autostart_enabled() {
+                err = crate::background::set_autostart(autostart);
+            }
+        } else if autostart {
+            crate::background::refresh_autostart();
+        }
+        let want_tray = background || autostart || self.started_bg;
+        if want_tray && self.tray.is_none() {
+            match crate::background::Tray::start(ctx.clone()) {
+                Ok(t) => self.tray = Some(t),
+                Err(e) => err = Err(e),
+            }
+        } else if !want_tray {
+            self.tray = None;
+        }
+        if desktop_dbl && self.desk.is_none() {
+            match crate::background::DesktopHook::start(ctx.clone()) {
+                Ok(h) => self.desk = Some(h),
+                Err(e) => err = Err(e),
+            }
+        } else if !desktop_dbl {
+            self.desk = None;
+        }
+        err
+    }
+
+    /// «Готово» у вікні першого запуску.
+    pub(super) fn finish_welcome(&mut self, ctx: &egui::Context, w: crate::background::Welcome) {
+        if w.explorer != crate::system::explorer_replaced() {
+            if let Err(e) = crate::system::set_explorer_replacement(w.explorer) {
+                self.status(e);
+            }
+        }
+        if w.explorer != crate::system::win_e_replaced() {
+            if let Err(e) = crate::system::set_win_e(w.explorer) {
+                self.status(e);
+            }
+        }
+        self.wine = if w.explorer { crate::background::WinEHook::start(ctx.clone()).ok() } else { None };
+        self.image_viewer = w.image_viewer;
+        self.nav.autostart = w.autostart;
+        self.nav.background = w.autostart;
+        self.nav.desktop_dbl = w.desktop_dbl;
+        if let Err(e) = self.apply_background(ctx, w.autostart, w.autostart, w.desktop_dbl, None) {
+            self.status(e);
+        }
+        self.save_config();
+    }
+
+    pub(super) fn save_config(&self) {
+        self.config_now().save();
+    }
+
+    /// Вкладки між запусками (0.42): коли вкладки головного вікна змінилися (перехід у теку, нова чи
+    /// закрита вкладка), налаштування одразу готуються до запису (`Config::save_later`) і пишуться не
+    /// частіше ніж раз на секунду; при завершенні сеансу Windows недописане пише `system::watch_end_session`.
+    pub(super) fn autosave_tabs(&mut self) {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        {
+            let (panes, active, dual, ..) = self.main_state();
+            for p in panes.iter() {
+                p.active.hash(&mut h);
+                for t in &p.tabs {
+                    t.loc.to_config().hash(&mut h);
+                }
+            }
+            active.hash(&mut h);
+            dual.hash(&mut h);
+        }
+        self.wins.len().hash(&mut h);
+        let sig = h.finish();
+        if sig != self.tabs_sig {
+            let first = self.tabs_sig == 0;
+            self.tabs_sig = sig;
+            if !first {
+                self.config_now().save_later();
+            }
+        }
+        crate::config::flush_due();
+        crate::system::watch_end_session();
+    }
+
+    pub(super) fn config_now(&self) -> Config {
+        let tabs = |p: &Pane| p.tabs.iter().map(|t| t.loc.to_config()).collect::<Vec<_>>();
+        // зберігається лише головне вікно (навіть якщо зараз малюється друге)
+        let (panes, active, dual, show_tree, show_viewer, find_open) = self.main_state();
+        Config {
+            tabs: [tabs(&panes[0]), tabs(&panes[1])],
+            tab_fmts: [tab_fmts(&panes[0]), tab_fmts(&panes[1])],
+            tab_meta: [tab_meta(&panes[0]), tab_meta(&panes[1])],
+            active_tab: [panes[0].active, panes[1].active],
+            active,
+            dual,
+            tree: show_tree,
+            hidden: self.show_hidden,
+            favorites: self.favorites.iter().map(|p| p.to_string_lossy().into_owned()).collect(),
+            window: self.window,
+            window_rect: crate::system::main_placement().or(self.window_rect),
+            formats: self.formats.clone(),
+            folder_sizes: self.folder_sizes,
+            viewer: show_viewer,
+            labels: self.labels.clone(),
+            status_marks: self.status_marks.clone(),
+            collections: self.collections.clone(),
+            theme: self.theme.clone(),
+            toolbar_hidden: self.toolbar_hidden.clone(),
+            toolbar_order: self.toolbar_order.clone(),
+            custom: self.custom.clone(),
+            hotkey: self.hotkey_on,
+            layouts: self.layouts.clone(),
+            keys: self.keymap.clone(),
+            image_viewer: self.image_viewer,
+            ftp_sites: self.ftp_sites.clone(),
+            fav_bar: self.fav_bar,
+            toolbar_size: self.toolbar_size,
+            nav: self.nav.clone(),
+            find: self.find.st.clone(),
+            find_presets: self.find.presets.clone(),
+            find_open,
+            find_height: self.find_height,
+            split_h: self.split_h,
+            split_v: self.split_v,
+            find_collapsed: self.find.collapsed,
+            manual_orders: self.manual_orders.clone(),
+            drives_fmt: self.drives_fmt.clone(),
+            filters: self.filters.clone(),
+            sync_tasks: self.sync_tasks.clone(),
+            rename_presets: self.rename_presets.clone(),
+            rename_last: self.rename_last.clone(),
+            welcomed: self.welcome.is_none(),
+            tab_groups: self.tab_groups.clone(),
+            extra_windows: self.extra_windows(),
+        }
+    }
+
+}
+
+/// Вкладки обох панелей головного вікна з налаштувань (порожня панель — «Цей ПК» / «Завантаження»).
+pub(super) fn panes_from(cfg: &Config) -> [Pane; 2] {
+    let downloads = win::known_folder(&folders::DOWNLOADS).map(Loc::Dir).unwrap_or(Loc::ThisPc);
+    let deff = cfg.formats.default.clone();
+    let mk = |v: &Vec<String>, fmts: &Vec<FolderFormat>, metas: &Vec<crate::config::TabMeta>, act: usize, default: Loc| {
+        let mut tabs: Vec<Tab> = v
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let mut t = Tab::new(Loc::from_config(s), fmts.get(i).cloned().unwrap_or_else(|| deff.clone()));
+                if let Some(m) = metas.get(i) {
+                    t.set_meta(m);
+                }
+                t
+            })
+            .collect();
+        if tabs.is_empty() {
+            tabs.push(Tab::new(default, deff.clone()));
+        }
+        let active = act.min(tabs.len() - 1);
+        Pane { tabs, active }
+    };
+    [
+        mk(&cfg.tabs[0], &cfg.tab_fmts[0], &cfg.tab_meta[0], cfg.active_tab[0], Loc::ThisPc),
+        mk(&cfg.tabs[1], &cfg.tab_fmts[1], &cfg.tab_meta[1], cfg.active_tab[1], downloads),
+    ]
+}

@@ -1,35 +1,35 @@
 <div align="center">
 
-<img src="docs/teka-icon.png" width="112" alt="Значок «Теки»">
+<img src="docs/rustcommander-icon.png" width="112" alt="Значок «RustCommander»">
 
-# Тека
+# RustCommander
 
 **Швидкий двопанельний файловий менеджер для Windows.**
 
 Заміна Провідника: вкладки, розміри тек, архіви, що відкриваються як теки, і вбудований переглядач фото.<br>
 Написана на Rust. Один файл, безкоштовна, з відкритим кодом, без облікового запису.
 
-[![Версія](https://img.shields.io/github/v/release/BaeronGreg/teka?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=ffb900)](https://github.com/BaeronGreg/teka/releases/latest)
-[![CI](https://github.com/BaeronGreg/teka/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaeronGreg/teka/actions/workflows/ci.yml)
+[![Версія](https://img.shields.io/github/v/release/jturi/rustcommander?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=ffb900)](https://github.com/jturi/rustcommander/releases/latest)
+[![CI](https://github.com/jturi/rustcommander/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jturi/rustcommander/actions/workflows/ci.yml)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)](#завантаження)
 [![Rust + egui](https://img.shields.io/badge/Rust-egui-b7410e?logo=rust)](#збирання-з-коду)
 [![Ліцензія: MIT](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-MIT-2ea44f)](LICENSE)
 
-### [⬇ Завантажити установник](https://github.com/BaeronGreg/teka/releases/latest/download/TekaSetup.exe) · [Портативна версія](https://github.com/BaeronGreg/teka/releases/latest/download/Teka.exe)
+### [⬇ Завантажити установник](https://github.com/jturi/rustcommander/releases/latest/download/RustCommanderSetup.exe) · [Портативна версія](https://github.com/jturi/rustcommander/releases/latest/download/RustCommander.exe)
 
 [Можливості](#можливості-коротко) · [Довідник](DOCS.md) · [Плани](ROADMAP.md) · [Як долучитися](CONTRIBUTING.md) · [English](README.md)
 
-[![Відеоогляд «Теки»](docs/teka-demo.webp)](docs/teka-demo.mp4)
+[![Відеоогляд «RustCommander»](docs/rustcommander-demo.webp)](docs/rustcommander-demo.mp4)
 
-<sub>Відеоогляд, інтерфейс англійською: дві панелі й розміри тек, переглядач фото, архіви, копіювання, стоси вкладок, теми. [MP4 у повній якості](docs/teka-demo.mp4)</sub>
+<sub>Відеоогляд, інтерфейс англійською: дві панелі й розміри тек, переглядач фото, архіви, копіювання, стоси вкладок, теми. [MP4 у повній якості](docs/rustcommander-demo.mp4)</sub>
 
 </div>
 
 Інтерфейс — **українською, англійською, польською, німецькою, іспанською й французькою**. Типово мова — як у Windows (для інших мов Windows — англійська); змінити: Налаштування → Інтерфейс → Мова й масштаб.
 
-Портативний `Teka.exe` тримає налаштування в `teka.json` поруч із собою; установник — `TekaSetup.exe`. Інтерфейс побудовано на [egui](https://github.com/emilk/egui).
+Портативний `RustCommander.exe` тримає налаштування в `rustcommander.json` поруч із собою; установник — `RustCommanderSetup.exe`. Інтерфейс побудовано на [egui](https://github.com/emilk/egui).
 
-![«Тека»: мініатюри в лівій панелі, таблиця в правій](docs/teka-uk.png)
+![«RustCommander»: мініатюри в лівій панелі, таблиця в правій](docs/rustcommander-uk.png)
 
 ## Можливості (коротко)
 - Дві панелі з вкладками, дерево тек, «Цей ПК» з групами дисків і смугами заповнення.
@@ -47,7 +47,7 @@
 - Сценарії мовою Rhai (і події: запуск, вхід у теку, виділення, вкладка, нові файли, завершення операції), редагування, порядок і перенесення пунктів вбудованих меню (і між меню) й контекстного меню, власні кнопки в контекстному меню (і в меню дерева та дисків).
 - Мініатюри PSD і TGA, зовнішні декодери (ImageMagick, ffmpeg…).
 
-Значки меню — з набору [Lucide](https://lucide.dev) (ліцензія ISC, текст — `teka/assets/menuicons/LICENSE`).
+Значки меню — з набору [Lucide](https://lucide.dev) (ліцензія ISC, текст — `rustcommander/assets/menuicons/LICENSE`).
 
 **Де що шукати — [GUIDE.md](GUIDE.md).** Повний опис — [DOCS.md](DOCS.md); плани — [ROADMAP.md](ROADMAP.md); карта коду — [STRUCTURE.md](STRUCTURE.md). Англійською: [DOCS.en.md](DOCS.en.md), [ROADMAP.en.md](ROADMAP.en.md), [STRUCTURE.en.md](STRUCTURE.en.md).
 
@@ -55,55 +55,57 @@
 
 Анімації записано з англійським інтерфейсом (українською все так само).
 
-**Копіювання** — 10 000 дрібних файлів (39 МБ) з одного SSD на інший, «Тека» й Провідник Windows поруч (заміряно на одному ПК):
+**Копіювання** — 10 000 дрібних файлів (39 МБ) з одного SSD на інший, «RustCommander» й Провідник Windows поруч (заміряно на одному ПК):
 
-![Копіювання 10 000 дрібних файлів: «Тека» — 2,4 с, Провідник — 16,2 с](docs/teka-copy-race-uk.webp)
+![Копіювання 10 000 дрібних файлів: «RustCommander» — 2,4 с, Провідник — 16,2 с](docs/rustcommander-copy-race-uk.webp)
 
 **Дві панелі** — виділити фото й перетягнути в іншу панель, щоб скопіювати:
 
-![Виділення трьох фото й перетягування в іншу панель](docs/teka-panes.webp)
+![Виділення трьох фото й перетягування в іншу панель](docs/rustcommander-panes.webp)
 
 **Пошук** — панель пошуку шукає в теці активної панелі, зокрема всередині архівів:
 
-![Пошук «png» у теці й усередині ZIP-архіву](docs/teka-search.webp)
+![Пошук «png» у теці й усередині ZIP-архіву](docs/rustcommander-search.webp)
 
 **Переглядач фото** — відкривається подвійним кліком, стрілки — наступне фото:
 
-![Вікно переглядача гортає фото](docs/teka-viewer.webp)
+![Вікно переглядача гортає фото](docs/rustcommander-viewer.webp)
 
 ## Завантаження
 Готові файли — у розділі **Releases** (збираються автоматично GitHub Actions після кожної нової версії в main):
-- **`TekaSetup.exe`** — установник: вибір теки (типово `C:\Program Files\Teka`), ярлики в меню «Пуск» і на робочому столі, фоновий режим зі значком біля годинника; видалення — через «Параметри → Програми → Встановлені програми». Без вікна: `TekaSetup.exe --install --silent` (`--dir="тека"`, `--desktop`), `Teka.exe --uninstall --silent`.
-- **`Teka.exe`** — портативна версія: покладіть файл у будь-яку теку й запустіть.
+- **`RustCommanderSetup.exe`** — установник: вибір теки (типово `C:\Program Files\RustCommander`), ярлики в меню «Пуск» і на робочому столі, фоновий режим зі значком біля годинника; видалення — через «Параметри → Програми → Встановлені програми». Без вікна: `RustCommanderSetup.exe --install --silent` (`--dir="тека"`, `--desktop`), `RustCommander.exe --uninstall --silent`.
+- **`RustCommander.exe`** — портативна версія: покладіть файл у будь-яку теку й запустіть.
 
 Потрібна Windows 10 1903 або новіша (x64). Файли релізів збирає GitHub Actions з цього репозиторію.
 
 ## Збирання з коду
-1. [Rust](https://rustup.rs) (набір **MSVC**, версію задає `teka/rust-toolchain.toml`).
+1. [Rust](https://rustup.rs) (набір **MSVC**, версію задає `rustcommander/rust-toolchain.toml`).
 2. Visual Studio Build Tools 2022 з компонентами «C++» і «Windows SDK».
 3. У PowerShell у корені репозиторію:
    ```powershell
    .\build.ps1
    ```
-   Скрипт збирає release, кладе `Teka.exe` поруч і вшиває іконку та версію.
-   Тести: `cargo test` у теці `teka`.
+   Скрипт збирає release, кладе `RustCommander.exe` поруч і вшиває іконку та версію.
+   Тести: `cargo test` у теці `rustcommander`.
+
+Зібрати **й установити** одним кроком — `.\setup.ps1` у корені репозиторію: перевіряє інструменти (`-InstallPrerequisites` ставить Rust і Build Tools через winget), збирає `RustCommander.exe` і встановлює його для поточного користувача з ярликом у меню «Пуск». Параметри: `-Desktop` (ярлик на робочому столі), `-Dir <тека>` (напр. `C:\Program Files\RustCommander`, попросить права адміністратора), `-Interactive` (вікно установника), `-Launch`, `-SkipBuild`, `-Uninstall`.
 
 ## Переклади
-Текст у коді — українською, він же ключ перекладу. Переклади — `teka/assets/lang/<код>.txt`, пари рядків `uk:` / `en:`. Є `en`, `pl`, `de`, `es`, `fr`. Нова мова: скопіювати `en.txt`, замінити `en:` кодом мови, перекласти ці рядки, додати мову в `LANGS` і її код мови Windows у `system_lang` (`teka/src/i18n.rs`). Тест `languages_match_english` перевіряє, що в кожній мові є всі рядки й ті самі підстановки `{}`. Виправлення перекладів — вітаються.
+Текст у коді — українською, він же ключ перекладу. Переклади — `rustcommander/assets/lang/<код>.txt`, пари рядків `uk:` / `en:`. Є `en`, `pl`, `de`, `es`, `fr`. Нова мова: скопіювати `en.txt`, замінити `en:` кодом мови, перекласти ці рядки, додати мову в `LANGS` і її код мови Windows у `system_lang` (`rustcommander/src/i18n.rs`). Тест `languages_match_english` перевіряє, що в кожній мові є всі рядки й ті самі підстановки `{}`. Виправлення перекладів — вітаються.
 
 ## Політика підпису коду (Code signing policy)
 Once approved: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 Після схвалення: безкоштовний підпис коду — [SignPath.io](https://about.signpath.io), сертифікат — [SignPath Foundation](https://signpath.org). Файли релізів ще не підписані. Плануємо подати заявку до SignPath Foundation знову, коли проєкт підросте.
-- Підписуються `Teka.exe` і `TekaSetup.exe` з [Releases](https://github.com/BaeronGreg/teka/releases). Їх збирає з цього репозиторію [GitHub Actions](.github/workflows/ci.yml); кожен запит на підпис підтверджується вручну.
+- Підписуються `RustCommander.exe` і `RustCommanderSetup.exe` з [Releases](https://github.com/jturi/rustcommander/releases). Їх збирає з цього репозиторію [GitHub Actions](.github/workflows/ci.yml); кожен запит на підпис підтверджується вручну.
 - Автори й рецензенти змін: [BaeronGreg](https://github.com/BaeronGreg), [RainbowPlayer](https://github.com/RainbowPlayer)
 - Затверджує підпис: [BaeronGreg](https://github.com/BaeronGreg)
 
 ## Приватність
-Див. [PRIVACY.md](PRIVACY.md). Коротко: «Тека» не збирає даних про вас чи ваші файли й не має телеметрії. Без вашої дії вона лише перевіряє нову версію на GitHub — це можна вимкнути в установнику й у налаштуваннях.
+Див. [PRIVACY.md](PRIVACY.md). Коротко: «RustCommander» не збирає даних про вас чи ваші файли й не має телеметрії. Без вашої дії вона лише перевіряє нову версію на GitHub — це можна вимкнути в установнику й у налаштуваннях.
 
 ## Підтримати
-«Тека» безкоштовна. Якщо вона вам корисна, можна підтримати її розвиток:
+«RustCommander» безкоштовна. Якщо вона вам корисна, можна підтримати її розвиток:
 
 [![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/baeronsogif)
 

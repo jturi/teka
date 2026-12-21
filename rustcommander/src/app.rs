@@ -1,0 +1,615 @@
+//! Головне вікно: меню, панель інструментів, дерево, дві панелі зі вкладками, діалоги, гарячі клавіші.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{
+    self, pos2, vec2, Align, Align2, Button, Color32, DragAndDrop, Frame, Id, Key, Label, Layout, Margin, Modifiers,
+    Rect, RichText, ScrollArea, Sense, TextEdit, TextureId, Ui,
+};
+
+mod chrome;
+mod menubar;
+mod update;
+mod wins;
+mod events;
+mod load;
+mod find;
+mod input;
+mod scripting;
+mod apply;
+mod act_nav;
+mod act_view;
+mod act_files;
+mod act_tools;
+mod ops;
+mod frame;
+mod dialogs;
+mod action;
+mod init;
+mod helpers;
+mod util;
+pub use action::*;
+pub use util::*;
+use wins::{all_panes, WinState};
+pub(crate) use menubar::menu_catalog;
+
+use crate::config::Config;
+use crate::format::{FmtSource, FolderFormat, Formats, GroupKey, ViewMode};
+use crate::icons::Icons;
+use crate::model::{io_err, plural, SortKey, TypeNames};
+use crate::pane::{search_format, wild_match, InlineRename, Loc, Pane, SearchInfo, Tab};
+use crate::panel::{pane_ui, Cx};
+use crate::rename::{BatchRename, Outcome};
+use crate::findpanel::{FindCx, FindOut, FindPanel, Output};
+use crate::search::{SearchJob, SearchSpec};
+use crate::sync::{SyncOut, SyncWin};
+use crate::dupes::{DupOut, DupWin};
+use crate::jobs::{copy_job, move_job, Jobs, JobsOut, Undo};
+use crate::tools::{AttrDlg, DlgOut, LinkKind, SplitDlg};
+use crate::sizes::DirSizes;
+use crate::thumbs::Thumbs;
+use crate::tree::{Tree, TreeCx};
+use crate::viewer::Viewer;
+use crate::win::{self, folders, DriveInfo, FileOp};
+
+pub fn accent() -> Color32 {
+    crate::theme::pal().accent
+}
+pub const BAR_RED: Color32 = Color32::from_rgb(235, 85, 85);
+/// Шрифти й базовий стиль «RustCommander» для окремих вікон поза `App` (установник).
+pub fn base_style(ctx: &egui::Context) {
+    setup_style(ctx);
+}
+
+pub fn dim() -> Color32 {
+    crate::theme::pal().dim
+}
+pub fn hidden() -> Color32 {
+    crate::theme::pal().hidden
+}
+
+pub struct App {
+    panes: [Pane; 2],
+    active: usize,
+    dual: bool,
+    show_tree: bool,
+    show_hidden: bool,
+    favorites: Vec<PathBuf>,
+    known: Vec<(String, PathBuf)>,
+    icons: Icons,
+    types: TypeNames,
+    drives: Vec<DriveInfo>,
+    tree: Tree,
+    actions: Vec<Action>,
+    dialog: Option<Dialog>,
+    status: Option<(String, Instant)>,
+    jobs: Jobs,
+    labels: std::collections::HashMap<String, u8>,
+    status_marks: std::collections::HashMap<String, u8>,
+    collections: Vec<crate::config::Collection>,
+    /// Стеження за локальними теками — теж в окремому потоці: диск може спати (0.44.19).
+    disk_watch: std::sync::mpsc::Sender<HashSet<PathBuf>>,
+    watched: HashSet<PathBuf>,
+    changed: Arc<Mutex<HashSet<PathBuf>>>,
+    last_reload: Instant,
+    typeahead: (String, Instant),
+    /// Пов'язані панелі (гортаються разом) і теки панелей у минулому кадрі.
+    linked: bool,
+    link_prev: [Option<PathBuf>; 2],
+    hover_pane: Option<usize>,
+    /// Поставити фокус у поле пошуку рядка меню (Ctrl+Shift+L).
+    focus_quick: bool,
+    /// відкрито вікно оновлення (`app/update.rs`)
+    update_win: bool,
+    /// Вікно журналу збоїв: (текст, це збій минулого запуску) — 0.44.4
+    crash_report: Option<(String, bool)>,
+    text_focus: bool,
+    paste_was_down: bool,
+    window: Option<(f32, f32, bool)>,
+    formats: Formats,
+    sizes: DirSizes,
+    folder_sizes: bool,
+    manual_sizes: HashSet<PathBuf>,
+    /// Тека, на якій затримали курсор (`Action::HoverSize`).
+    hover_size: Option<PathBuf>,
+    /// Розміри, пораховані під курсором: зникають, коли перейшли в інше місце (0.46.1).
+    hover_done: HashSet<PathBuf>,
+    /// Де користувач зараз: чи активне вікно, яке саме, панель і місце в ній.
+    place: Option<(bool, u32, usize, Loc)>,
+    sizes_dirty: bool,
+    thumbs: Thumbs,
+    viewer: Viewer,
+    show_viewer: bool,
+    rects: [Rect; 2],
+    searches: std::collections::HashMap<u64, SearchJob>,
+    next_search: u64,
+    /// Панель пошуку внизу вікна (Ctrl+F).
+    find: FindPanel,
+    find_open: bool,
+    find_height: f32,
+    /// Поділ панелей (частка першої): поруч і одна над одною; зберігається в rustcommander.json.
+    split_h: f32,
+    split_v: f32,
+    find_resize: Option<f32>,
+    /// Пошуки, що виводять результати в колекцію: id → (пошук, назва колекції).
+    coll_jobs: std::collections::HashMap<u64, (SearchJob, String)>,
+    /// Значення додаткових стовпців (властивості Windows, контрольні суми).
+    cols: crate::columns::ColLoader,
+    col_req: Vec<(PathBuf, SortKey)>,
+    /// Бібліотека збережених фільтрів і її вікно.
+    filters: Vec<crate::filters::Filter>,
+    filter_win: Option<crate::filters::FilterWin>,
+    sync_tasks: Vec<crate::sync::SyncTask>,
+    rename_presets: Vec<crate::rename::Preset>,
+    rename_last: Option<crate::rename::Preset>,
+    /// Діалог «Файл уже існує»: (для якого файлу, власна назва).
+    replace_name: Option<(PathBuf, String)>,
+    manual_orders: std::collections::HashMap<String, Vec<String>>,
+    /// Формат «Цей ПК» (окремо від форматів тек).
+    drives_fmt: FolderFormat,
+    /// Контекстне меню викликане з клавіатури (Shift+F10) — тоді Shift не означає «розширене».
+    menu_from_key: bool,
+    /// Режим редагування вбудованих меню (0.30).
+    menu_edit: bool,
+    /// Події Rhai (0.31): запуск уже оброблено; останні теки панелей (вікно, панель); час спрацювань.
+    ev_started: bool,
+    ev_prev: std::collections::HashMap<(u32, usize), PathBuf>,
+    ev_times: Vec<std::time::Instant>,
+    /// Подія виділення: (вікно, панель, відбиток виділення), коли змінилося, чи вже спрацювала.
+    ev_sel: Option<((u32, usize, u64), std::time::Instant, bool)>,
+    /// Завершені операції, що чекають на подію «op».
+    ev_ops: Vec<(String, String, f32)>,
+    /// Подія «вкладка»: (вікно, uid активної вкладки) минулого кадру.
+    ev_tab: Option<(u32, u64)>,
+    /// Подія «нові файли»: тека й шляхи, що були в ній до зміни на диску.
+    ev_new: Vec<(PathBuf, std::collections::HashSet<PathBuf>)>,
+    theme: crate::theme::Theme,
+    toolbar_hidden: Vec<String>,
+    toolbar_order: Vec<String>,
+    custom: Vec<crate::system::CustomCmd>,
+    hotkey_on: bool,
+    /// Перепризначені гарячі клавіші (id → поєднання).
+    keymap: std::collections::BTreeMap<String, String>,
+    /// Вікно перегляду зображень.
+    /// Вікна перегляду (фото, документи): кожен відкритий файл — у своєму вікні.
+    imgviews: Vec<crate::imgview::ImgView>,
+    image_viewer: bool,
+    /// Поле «Пошук у …» у рядку меню.
+    quick_search: String,
+    ftp_sites: Vec<crate::config::FtpSite>,
+    fav_bar: bool,
+    toolbar_size: u8,
+    nav: crate::config::NavPrefs,
+    /// Анімація вмісту панелей: (момент переходу, напрямок: 1 — глибше, -1 — назад/вгору).
+    pub(crate) anim: [(Instant, f32); 2],
+    /// Попереднє місце кожної панелі (щоб помітити перехід).
+    anim_loc: [Loc; 2],
+    /// Закриті вкладки (для «Відновити закриту вкладку»): (панель, місце).
+    closed_tabs: Vec<(usize, Loc)>,
+    title_themed: bool,
+    cloak_frames: u8,
+    /// Місце головного вікна (`Config::window_rect`): ставиться на першому кадрі, поки вікно накрите.
+    window_rect: Option<[i32; 4]>,
+    home: Option<PathBuf>,
+    /// Хмарні сховища (OneDrive тощо).
+    clouds: Vec<(String, PathBuf)>,
+    /// Кроки сценарію власної кнопки, що ще виконуються.
+    script: std::collections::VecDeque<crate::script::Step>,
+    /// Змінні сценаріїв (@set) і стек умов (@if): (батьківська гілка виконується, умова, у @else).
+    script_vars: std::collections::HashMap<String, String>,
+    script_if: Vec<(bool, bool, bool)>,
+    /// Поточний елемент @foreach (0.29).
+    script_item: Option<PathBuf>,
+    /// Шлях для наступного сценарію Rhai замість виділення (кнопка з меню дерева/диска, 0.35).
+    rhai_target: Option<PathBuf>,
+    /// Перелік FTP-тек, що завантажуються у фоні: (панель, тека, результат).
+    /// Мережеві теки, що читаються у фоні: (місце, перечитати ще раз після завершення, результат).
+    net_lists: Vec<(Loc, bool, std::sync::mpsc::Receiver<Result<Vec<crate::model::Entry>, String>>)>,
+    /// Мітки з потоків NTFS, що дочитуються у фоні (0.46.3).
+    label_reads: Vec<(Loc, std::sync::mpsc::Receiver<std::collections::HashMap<PathBuf, u8>>)>,
+    /// Стеження за мережевими теками — в окремому потоці (`net_watch`).
+    net_watch: std::sync::mpsc::Sender<HashSet<PathBuf>>,
+    ftp_lists: Vec<(usize, Loc, std::sync::mpsc::Receiver<Result<Vec<crate::model::Entry>, String>>, bool)>,
+    hotkey: Option<crate::system::Hotkey>,
+    /// Фоновий режим (0.26): значок у треї, хук подвійного кліку по робочому столу, вікно першого запуску.
+    tray: Option<crate::background::Tray>,
+    /// Діагностика безперервних кадрів (`crashlog::RepaintWatch`).
+    repaint_watch: crate::crashlog::RepaintWatch,
+    /// Вікно ходу копіювання (`copywin.rs`).
+    copy_win: crate::copywin::CopyWin,
+    desk: Option<crate::background::DesktopHook>,
+    /// Хук Win+E (коли ввімкнено «Win+E відкриває «RustCommander»»).
+    wine: Option<crate::background::WinEHook>,
+    /// Запущено з «--background» (автозапуск) — трей потрібен, навіть якщо фоновий режим вимкнено.
+    started_bg: bool,
+    /// Скільки перших кадрів ще ховати вікно (eframe показує його після першого кадру сам).
+    hide_frames: u8,
+    welcome: Option<crate::background::Welcome>,
+    inbox: Arc<Mutex<Vec<String>>>,
+    /// Шляхи ззовні для другого вікна, з яким працювали останнім (`ui_win`), — відкриваються в його кадрі (0.44.8).
+    ext_paths: Vec<PathBuf>,
+    /// Відбиток вкладок головного вікна для `autosave_tabs`.
+    tabs_sig: u64,
+    settings: Option<crate::settings::SettingsWin>,
+    layouts: Vec<crate::config::LayoutSave>,
+    tab_groups: Vec<crate::config::TabGroup>,
+    sync: Option<SyncWin>,
+    dupes: Option<DupWin>,
+    /// Власне вікно «Властивості» (`propwin.rs`).
+    props: Option<crate::propwin::PropWin>,
+    /// Вікно «Резервні копії налаштувань» (`backupwin.rs`, 0.44).
+    backup_win: Option<crate::backupwin::BackupWin>,
+    /// Налаштування, відновлені з копії: застосовуються на початку наступного кадру (`apply_config`).
+    pending_cfg: Option<Config>,
+    /// Кілька вікон (0.28, `app/wins.rs`): інші вікна, стан головного, поки малюється друге,
+    /// номер вікна, що малюється, лічильник номерів, «закрити це вікно», вікно для діалогів.
+    wins: Vec<WinState>,
+    parked: Option<WinState>,
+    cur_win: u32,
+    next_win: u32,
+    close_cur: bool,
+    ui_win: u32,
+}
+
+impl App {
+    fn status(&mut self, s: impl Into<String>) {
+        let s: String = s.into();
+        let s = crate::i18n::t(&s).to_string();
+        self.status = Some((s, Instant::now()));
+    }
+
+    fn visible_panes(&self) -> Vec<usize> {
+        if self.dual {
+            vec![0, 1]
+        } else {
+            vec![self.active]
+        }
+    }
+
+    fn tab(&self, p: usize) -> &Tab {
+        self.panes[p].tab()
+    }
+
+    fn tab_mut(&mut self, p: usize) -> &mut Tab {
+        self.panes[p].tab_mut()
+    }
+
+    fn cur_dir(&self, p: usize) -> Option<PathBuf> {
+        self.tab(p).loc.dir().map(Path::to_path_buf)
+    }
+
+    fn sel(&self) -> Vec<PathBuf> {
+        self.tab(self.active).selection()
+    }
+
+    /// Елементи активної вкладки в порядку показу: (шлях, тека?, назва).
+    fn items(&self, p: usize) -> Vec<(PathBuf, bool, String)> {
+        let t = self.tab(p);
+        match t.loc {
+            Loc::ThisPc => self.drives.iter().map(|d| (d.root.clone(), true, d.name.clone())).collect(),
+            _ => t.view_paths().map(|e| (e.path.clone(), e.is_dir, e.name.clone())).collect(),
+        }
+    }
+
+    // ------------------------------------------------------------ фонові події
+}
+
+impl eframe::App for App {
+    /// Події контекстного меню текстових полів (`textmenu`) — у вхід наступного кадру.
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::textmenu::inject(raw_input);
+        App::external_hover(_ctx, raw_input);
+    }
+
+    /// Колір вікна до першого намальованого кадру — у тон теми (не білий).
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        crate::theme::pal().list_bg.to_normalized_gamma_f32()
+    }
+
+    /// Перед кожним `ui`, а для згорнутого, схованого чи перекритого вікна — замість нього (eframe тоді
+    /// `ui` не викликає). Тут усе, що має спрацювати за будь-якого стану вікна: вихід, закриття, оновлення.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // перевірка журналу зависань у debug-збірці: RUSTCOMMANDER_HANG_TEST=<мс> — потік вікна раз «засинає»
+        // через 3 с після запуску (сховане вікно в журнал не потрапляє, якщо пауза коротша за 10 с)
+        if cfg!(debug_assertions) {
+            static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+            static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            let t = *START.get_or_init(std::time::Instant::now);
+            if let Some(ms) = std::env::var("RUSTCOMMANDER_HANG_TEST").ok().and_then(|v| v.parse::<u64>().ok()) {
+                if t.elapsed().as_secs() >= 3 && !DONE.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    std::thread::sleep(std::time::Duration::from_millis(ms));
+                }
+                ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            }
+        }
+        if crate::system::take_admin_started() {
+            self.save_config();
+            crate::config::flush();
+            crate::system::quit_now();
+        }
+        self.update_steps();
+        self.repaint_watch.frame(ctx);
+        if cfg!(debug_assertions) && std::env::var_os("RUSTCOMMANDER_REPAINT_TEST").is_some() {
+            ctx.request_repaint(); // перевірка `RepaintWatch`: штучні безперервні кадри
+        }
+        // перевірка вікна ходу копіювання: RUSTCOMMANDER_COPY_TEST="звідки|куди" — копіювання на старті, пауза через 15 с
+        if cfg!(debug_assertions) {
+            static ONCE: std::sync::Once = std::sync::Once::new();
+            // RUSTCOMMANDER_COPY_DELAY=<мс> — почати не на першому кадрі, а згодом (знімки для README)
+            static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+            let t0 = *T0.get_or_init(std::time::Instant::now);
+            let delay = std::env::var("RUSTCOMMANDER_COPY_DELAY").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            if delay > 0 && t0.elapsed().as_millis() < delay as u128 {
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            } else if let Some(v) = std::env::var_os("RUSTCOMMANDER_COPY_TEST") {
+                ONCE.call_once(|| {
+                    let v = v.to_string_lossy().into_owned();
+                    if let Some((a, b)) = v.split_once('|') {
+                        let paths: Vec<PathBuf> = std::fs::read_dir(a).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+                        self.jobs.submit(crate::i18n::t("Копіювання"), crate::jobs::copy_job(paths, PathBuf::from(b)));
+                        if std::env::var_os("RUSTCOMMANDER_COPY_HIDE").is_some() {
+                            self.copy_win.hide_next = true;
+                        }
+                        if std::env::var_os("RUSTCOMMANDER_COPY_SKIP").is_some() {
+                            // перевірка діалогу помилки й підсумку: через 4 с відповісти «Пропустити»
+                            std::thread::spawn(|| {
+                                std::thread::sleep(std::time::Duration::from_millis(4000));
+                                if let Some(p) = crate::copier::current() {
+                                    p.answer_error(crate::copier::OnError::Skip);
+                                }
+                            });
+                        }
+                        std::thread::spawn(|| {
+                            std::thread::sleep(std::time::Duration::from_millis(15000));
+                            if let Some(p) = crate::copier::current() {
+                                p.paused.store(true, std::sync::atomic::Ordering::Relaxed);
+                            }
+                        });
+                    }
+                });
+            }
+        }
+        if crate::system::take_closed_to_tray() {
+            // вікно вже сховано в підкласі (WM_CLOSE) — записати налаштування й узгодити стан winit
+            self.save_config();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+        if ctx.input(|i| i.viewport().close_requested()) {
+            self.save_config();
+            if self.tray.is_some() && !crate::background::quitting() {
+                // фоновий режим: вікно лише ховається, «RustCommander» лишається в треї
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            } else {
+                self.tray = None; // прибрати значок до виходу процесу
+                self.desk = None;
+                crate::shellwin::revoke_all();
+                // звичайний вихід процесу (після run_native) інколи висить: процес без вікна лишається
+                // з одним потоком і тримає канал — завершитися одразу, налаштування вже записано (0.44.8)
+                crate::config::flush();
+                crate::system::quit_now();
+            }
+        }
+    }
+
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &root.ctx().clone();
+        // наприкінці кадру (і за раннього виходу) — посилання цього кадру відкрити самим
+        let _links = OpenLinks(ctx.clone());
+        #[cfg(debug_assertions)]
+        let _frame_log = FrameLog::new(ctx);
+        if win::take_drives_changed() {
+            self.drives = win::drives_known();
+            // комп'ютер знову в мережі — відкрити теки, які не вдалося прочитати
+            for t in crate::app::wins::all_panes!(self).flat_map(|p| p.tabs.iter_mut()) {
+                let dead = t.error.as_deref().is_some_and(|e| e != crate::ftp::LOADING);
+                if dead && matches!(&t.loc, Loc::Dir(d) if win::is_net_path(d) && win::net_drive_state(d).is_none() && !win::net_login_needed(d)) {
+                    t.loaded = false;
+                }
+            }
+        }
+        if self.drives.iter().any(|d| d.kind == win::DriveKind::Network) {
+            win::poll_net_drives(&self.drives);
+            ctx.request_repaint_after(Duration::from_secs(31));
+        }
+        for e in win::take_open_errors() {
+            self.status(e);
+        }
+        if crate::system::take_admin_cancelled() {
+            self.status(crate::i18n::t("Перезапуск скасовано"));
+        }
+        // заголовок вікна в тон теми (вікно з'являється вже після App::new)
+        if !self.title_themed {
+            let h = crate::system::main_window();
+            if !h.is_null() {
+                win::set_dark_titlebar(h, crate::theme::is_dark());
+                win::cloak(h, true);
+                // збережене місце й розмір — поки вікно ще накрите (без стрибка на очах)
+                if let Some(r) = self.window_rect {
+                    crate::system::restore_placement(r);
+                }
+                self.title_themed = true;
+                self.cloak_frames = 4;
+            }
+        }
+        // вікно «накрите» перші кадри: eframe показує його раніше, ніж на екрані є перший кадр
+        if self.cloak_frames > 0 {
+            self.cloak_frames -= 1;
+            if self.cloak_frames == 0 {
+                win::cloak(crate::system::main_window(), false);
+            }
+            ctx.request_repaint();
+        }
+        // масштаб інтерфейсу з налаштувань
+        let z = self.nav.ui_scale.clamp(0.7, 2.0);
+        if (ctx.zoom_factor() - z).abs() > 0.001 {
+            ctx.set_zoom_factor(z);
+        }
+        if let Some(cfg) = self.pending_cfg.take() {
+            self.apply_config(ctx, cfg);
+        }
+        self.poll_ops();
+        self.poll_inbox();
+        self.poll_searches(ctx);
+        self.poll_columns();
+        self.poll_ftp(ctx);
+        self.poll_net();
+        self.poll_label_reads();
+        self.drop_hover_sizes(ctx);
+        crate::cjk::apply(ctx);
+        self.poll_changes(ctx);
+        // вкладки стосу — поруч (після відкриття, закриття й перенесення вкладок)
+        for pn in all_panes!(self) {
+            pn.normalize_stacks();
+        }
+        self.request_sizes();
+        self.apply_sizes();
+        self.thumbs.poll(ctx);
+        self.icons.poll(ctx);
+        self.sync_watches();
+        if !self.wins.iter().any(|w| w.id == self.ui_win) {
+            self.ui_win = 0;
+        }
+
+        self.window_body(root, ctx, true);
+        crate::crashlog::doing(String::new());
+        crate::textmenu::frame(ctx);
+        let mut vi = 0;
+        while vi < self.imgviews.len() {
+            let outs = self.imgviews[vi].show(ctx);
+            for o in outs {
+                match o {
+                    crate::imgview::ViewOut::Delete(p) => {
+                        self.run_op(FileOp::Recycle, vec![p], None);
+                        self.imgviews[vi].remove_current();
+                    }
+                    crate::imgview::ViewOut::Rename(p, name) => {
+                        let new = p.with_file_name(&name);
+                        if self.rename_one(p.clone(), name) {
+                            for v in &mut self.imgviews {
+                                v.renamed(&p, new.clone());
+                            }
+                        }
+                    }
+                    crate::imgview::ViewOut::Reveal(p) => {
+                        self.actions.push(Action::Reveal(self.active, p));
+                        ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
+                    }
+                    crate::imgview::ViewOut::Prefs(bg, top, info) => {
+                        self.nav.viewer_bg = bg;
+                        self.nav.viewer_top = top;
+                        self.nav.viewer_info = info;
+                        self.save_config();
+                    }
+                    crate::imgview::ViewOut::Wallpaper(p) => match set_wallpaper(&p) {
+                        Ok(()) => self.status(crate::i18n::t("Шпалери змінено")),
+                        Err(e) => self.status(e),
+                    },
+                    crate::imgview::ViewOut::OpenExternal(p) => {
+                        win::open_bg(move || Ok(p));
+                    }
+                }
+            }
+            if self.imgviews[vi].open {
+                vi += 1;
+            } else {
+                self.imgviews.remove(vi);
+            }
+        }
+        self.secondary_windows(ctx);
+        self.track_window(ctx);
+        crate::shellmenu::warm_ui(ctx);
+        let shown = crate::system::take_shown();
+        if shown {
+            self.hide_frames = 0; // уже показали з трею
+        } else if self.hide_frames > 0 {
+            self.hide_frames -= 1;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+        if shown {
+            // вікно показано ззовні (трей, робочий стіл) — повідомити winit, щоб його стан збігався
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+        if let Some(w) = &mut self.welcome {
+            if w.ui(ctx) {
+                let w = self.welcome.take().unwrap();
+                self.finish_welcome(ctx, w);
+            }
+        }
+        self.autosave_tabs();
+        // «Показати в теці» з інших програм (якщо «RustCommander» замінює Провідник)
+        let folders = {
+            let (panes, active, dual, ..) = self.main_state();
+            let mut v: [Option<PathBuf>; 2] = std::array::from_fn(|i| match &panes[i].tab().loc {
+                // відкритий архів — його тека: без зареєстрованого вікна «Показати в теці» йшло в Провідник (0.44.18)
+                Loc::Archive(z, _) if (dual || i == active) && !win::is_net_path(z) => z.parent().map(Path::to_path_buf),
+                // мережеву — ні: Windows шукала б її в мережі в цьому потоці
+                Loc::Dir(d) if (dual || i == active) && !win::is_net_path(d) => Some(d.clone()),
+                _ => None,
+            });
+            // головне вікно реєструється першим — його місце не має лишатися порожнім
+            if v[0].is_none() {
+                v.swap(0, 1);
+            }
+            v
+        };
+        crate::shellwin::sync(ctx, &self.inbox, folders);
+    }
+}
+
+/// Посилання (`Hyperlink`, `open_url`) eframe без відкривання посилань лише складає в чергу кадру —
+/// «RustCommander» відкриває їх сама (0.46.7).
+/// Лише debug: `RUSTCOMMANDER_FRAMES=<файл>` — малювати кадри безперервно й раз на 2 с дописувати у файл
+/// кількість кадрів, середній і найдовший час `App::ui` (заміри плавності, напр. дерева на великих теках).
+#[cfg(debug_assertions)]
+struct FrameLog(std::time::Instant, egui::Context);
+
+#[cfg(debug_assertions)]
+impl FrameLog {
+    fn new(ctx: &egui::Context) -> Self {
+        FrameLog(std::time::Instant::now(), ctx.clone())
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Drop for FrameLog {
+    fn drop(&mut self) {
+        use std::sync::Mutex;
+        static ACC: Mutex<(u32, f64, f64, Option<std::time::Instant>)> = Mutex::new((0, 0.0, 0.0, None));
+        let Some(file) = std::env::var_os("RUSTCOMMANDER_FRAMES") else { return };
+        let ms = self.0.elapsed().as_secs_f64() * 1000.0;
+        self.1.request_repaint();
+        let mut a = ACC.lock().unwrap();
+        a.0 += 1;
+        a.1 += ms;
+        a.2 = a.2.max(ms);
+        let start = *a.3.get_or_insert(self.0);
+        if start.elapsed().as_secs_f64() >= 2.0 {
+            use std::io::Write;
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
+                let _ = writeln!(f, "frames {} avg {:.2} ms max {:.2} ms", a.0, a.1 / a.0 as f64, a.2);
+            }
+            *a = (0, 0.0, 0.0, Some(std::time::Instant::now()));
+        }
+    }
+}
+
+struct OpenLinks(egui::Context);
+
+impl Drop for OpenLinks {
+    fn drop(&mut self) {
+        self.0.output_mut(|o| {
+            o.commands.retain(|c| match c {
+                egui::OutputCommand::OpenUrl(u) => {
+                    crate::win::open_url(&u.url);
+                    false
+                }
+                _ => true,
+            })
+        });
+    }
+}

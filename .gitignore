@@ -1,23 +1,23 @@
 # Зібрана програма — у GitHub Releases, не в репозиторії
-Teka.exe
-TekaSetup.exe
-teka.ico
+RustCommander.exe
+RustCommanderSetup.exe
+rustcommander.ico
 *.pdb
 
 # Особисті налаштування й дані, що програма пише поруч з exe
-teka.json
-teka.json.bak
-teka-md5.cache
-teka-journal.csv
+rustcommander.json
+rustcommander.json.bak
+rustcommander-md5.cache
+rustcommander-journal.csv
 known_hosts
-teka-cloud.dat
-teka-index.dat
+rustcommander-cloud.dat
+rustcommander-index.dat
 Резервні копії налаштувань/
 Backups/
-teka-broken-*.json
+rustcommander-broken-*.json
 
 # Кеш збирання (якщо збирати без build.ps1)
-teka/target/
+rustcommander/target/
 target/
 
 # Оновлення: завантажена й попередня версії exe
@@ -34,5 +34,5 @@ desktop.ini
 CLAUDE.local.md
 # чернетка заявки (особисті дані)
 signpath-заявка.md
-teka-crash.log
-teka-crash.new
+rustcommander-crash.log
+rustcommander-crash.new

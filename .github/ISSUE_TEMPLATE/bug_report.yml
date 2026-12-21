@@ -27,7 +27,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Teka version
+      label: RustCommander version
       placeholder: "0.46.35"
     validations:
       required: true
@@ -42,15 +42,15 @@ body:
   - type: dropdown
     id: install
     attributes:
-      label: How Teka is installed
+      label: How RustCommander is installed
       options:
-        - Installer (TekaSetup.exe)
-        - Portable (Teka.exe)
+        - Installer (RustCommanderSetup.exe)
+        - Portable (RustCommander.exe)
         - Built from source
         - Other
   - type: textarea
     id: log
     attributes:
       label: Crash log
-      description: If Teka crashed or froze, paste the last part of teka-crash.log. It is next to Teka.exe, or in %APPDATA%\Teka if Teka is in Program Files. Check it for personal paths first.
+      description: If RustCommander crashed or froze, paste the last part of rustcommander-crash.log. It is next to RustCommander.exe, or in %APPDATA%\RustCommander if RustCommander is in Program Files. Check it for personal paths first.
       render: text

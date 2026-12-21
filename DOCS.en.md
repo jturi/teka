@@ -1,16 +1,16 @@
-# Teka — user guide
+# RustCommander — user guide
 
 **English** · [Українська](DOCS.md)
 
 A two-pane file manager for Windows, written in Rust (egui). The interface is available in English, Ukrainian, Polish, German, Spanish and French.
-Portable: a single file `Teka.exe`, settings in `teka.json` next to it (or install it with `TekaSetup.exe`).
+Portable: a single file `RustCommander.exe`, settings in `rustcommander.json` next to it (or install it with `RustCommanderSetup.exe`).
 
 **Looking for something quickly?** [GUIDE.en.md](GUIDE.en.md) — what you want to do → where to click, and a map of the settings.
 
 Menu, button and setting names below are given as they appear in the English interface.
 
 ## Running and building
-- Run `Teka.exe` (portable) or install it with `TekaSetup.exe` — see “Installing and uninstalling” below.
+- Run `RustCommander.exe` (portable) or install it with `RustCommanderSetup.exe` — see “Installing and uninstalling” below.
 - Building from source: `build.ps1` (Rust with the MSVC toolchain; Visual Studio Build Tools 2022 with C++ and the Windows SDK are required). See [README.md](README.md).
 - Code map for developers — [STRUCTURE.en.md](STRUCTURE.en.md); feature plan — [ROADMAP.en.md](ROADMAP.en.md).
 
@@ -50,7 +50,7 @@ Menu, button and setting names below are given as they appear in the English int
 - On the right: several search folders, **In subfolders**, **In archives** (names of files inside ZIP, and with 7-Zip also 7z/RAR and others), **Without access prompts** (otherwise the status bar shows how many folders were skipped for lack of access), **Hidden and system**, **Exclude** (by default `$Recycle.Bin\*`, `System Volume Information\*`; a name pattern or a path relative to the search folder), **Indexed search** with Everything (+ your own Everything query), **Show results in**: the active pane / the other pane / a new tab / a collection, **Clear previous results** (otherwise — a new tab or adding to the collection).
 - **Refine** — search only among what the active tab shows now (results, a folder, a collection). **Presets ▾** — save/load/delete a set of conditions; **Reset** — clear the conditions (folders, exclusions and history stay). Conditions and presets are kept between launches.
 - While searching, the panel header shows a counter, a progress indicator and “Stop”.
-- If **Everything** (voidtools) and its command-line tool **es.exe** are installed (in PATH, in the Everything folder or next to Teka.exe), an “Indexed search (Everything)” checkbox appears: names come from the Everything index, the other conditions (size, date, content) are checked as usual.
+- If **Everything** (voidtools) and its command-line tool **es.exe** are installed (in PATH, in the Everything folder or next to RustCommander.exe), an “Indexed search (Everything)” checkbox appears: names come from the Everything index, the other conditions (size, date, content) are checked as usual.
 - Conditions: **name** (patterns separated by “;”, e.g. `*.jpg;*.png`, or part of a name, or a regular expression), **text inside files** (UTF-8, UTF-16, Windows code pages; files up to 64 MB, binary files are skipped), **size** from/to (B/KB/MB/GB), **date modified** (today, 7/30/90 days, year), **what to find** (files and folders / files only / folders only), **in subfolders**, **hidden and system**.
 - Results appear right away in a search tab with an extra **Folder** column (the path relative to the search location); the status bar shows how many were found and how many folders were scanned; stop — the stop button, F5 — search again.
 - Everything that works in a normal folder works with the results: open, copy/move to the other pane, delete, rename (including batch rename), preview, sort, filter, group. “Open containing folder” opens a new tab with the file selected.
@@ -77,7 +77,7 @@ Menu, button and setting names below are given as they appear in the English int
 - **Flat view** (Ctrl+Shift+E, Tools or the background menu): all files of a folder and its subfolders in one list with a Folder column; Ctrl+Shift+E again returns to the normal view.
 
 ### Labels and collections
-- **Color labels** (context menu → Label): red, orange, yellow, green, blue, purple, gray. Shown as the color of the name (or a dot) and on thumbnails; there is a Label column and grouping by label. They are stored in `teka.json` by path (after a file is renamed or moved outside Teka, the label does not follow it).
+- **Color labels** (context menu → Label): red, orange, yellow, green, blue, purple, gray. Shown as the color of the name (or a dot) and on thumbnails; there is a Label column and grouping by label. They are stored in `rustcommander.json` by path (after a file is renamed or moved outside RustCommander, the label does not follow it).
 - **Collections** — virtual “folders” with links to files from anywhere: context menu → Collection → “New collection from selected…” or “Add to …”. Collections are shown in the tree (the Collections section; right-click — rename or delete). In a collection Del removes the link, not the file (deleting the file itself is a separate menu item).
 
 ### Tools (context menu → Tools, or the main Tools menu)
@@ -87,14 +87,14 @@ Menu, button and setting names below are given as they appear in the English int
 - **List**: a summary of file types (count, size, share, “Select”), export to CSV for Excel, copy the list to the clipboard (pastes into Excel).
 
 ### Context menu (right-click, Shift+F10)
-- **One combined menu**: at the top — items of Windows and installed programs (NanaZip/7-Zip, “Open with”, “Send to”, File Locksmith, PowerRename, Defender, OneDrive and others), below — Teka's items.
-- Teka's items for files: open the folder in a new tab / the other pane, calculate size, “Open containing folder” (in search results), copy/move to the other pane, batch rename, Label ▸, Collection ▸, Tools ▸ (attributes, links, splitting), copy path / names, add to favorites, delete permanently.
+- **One combined menu**: at the top — items of Windows and installed programs (NanaZip/7-Zip, “Open with”, “Send to”, File Locksmith, PowerRename, Defender, OneDrive and others), below — RustCommander's items.
+- RustCommander's items for files: open the folder in a new tab / the other pane, calculate size, “Open containing folder” (in search results), copy/move to the other pane, batch rename, Label ▸, Collection ▸, Tools ▸ (attributes, links, splitting), copy path / names, add to favorites, delete permanently.
 - **Empty space in a folder**: the Windows background menu (“New ▸” folder/shortcut/documents/ZIP, “Give access to”…) + “Paste”, “New folder”, View ▸ (mode, thumbnails, columns, sorting, grouping), selection, refresh, search, flat view, List ▸, terminal, favorites.
 - **Drives** in This PC and **folders in the tree** — the same: the Windows menu (BitLocker, “Format…”, “Pin to Start”…) + “Open in new tab / other pane”, “Find duplicates on drive”, favorites.
 - Windows submenus that are filled on the fly (“New”, “Send to”, “Open with”) work.
-- Delete and Rename for files and folders in the list are done by Teka itself — with the log, Ctrl+Z and renaming right in the list.
+- Delete and Rename for files and folders in the list are done by RustCommander itself — with the log, Ctrl+Z and renaming right in the list.
 - **Shift+right-click** — extended Windows items (as in File Explorer). **Shift+F10** — the menu from the keyboard (works on drives too).
-- By default the menu is compact: a few Teka items at the top, the rest under “More Teka ▸” (the full menu can be turned on in the settings).
+- By default the menu is compact: a few RustCommander items at the top, the rest under “More RustCommander ▸” (the full menu can be turned on in the settings).
 
 ### Look
 - **Menu bar**: File · Edit · Servers · Tools · Settings. On the right — “View ▾”, “Folder ▾”, “Panes ▾” with toggle buttons (tree, thumbnails, preview pane, hidden files, folder sizes, one/two panes) and the **“Search in …”** field (typing filters the active pane; Enter searches the current folder and its subfolders; with Everything — instantly).
@@ -106,29 +106,33 @@ Menu, button and setting names below are given as they appear in the English int
 
 ## Version history (what's new)
 
+### What's new in 0.50
+- **New name: RustCommander.** The program, its file (`RustCommander.exe`, installer `RustCommanderSetup.exe`), shortcuts, the entry in Settings → Apps, the autostart task and the data folder (`%APPDATA%\RustCommander`) are now called RustCommander. It is a separate program: settings of the previous version are not carried over, and it does not interfere with an installed previous version. Updates come from github.com/jturi/rustcommander.
+- **`setup.ps1`** in the repository root: checks Rust and Visual Studio Build Tools (`-InstallPrerequisites` installs them through winget), builds `RustCommander.exe` and installs it (Start menu shortcut; `-Desktop` adds one on the desktop, `-Dir` picks another folder, `-Interactive` shows the installer window, `-Uninstall` removes it).
+
 ### What's new in 0.49
 - **Custom theme** (Settings → Interface → Themes and accent → “Custom”): start from the dark, light or black theme and change any of 24 colours — file list, folder tree, window title bar (Windows 11), active path field, drive usage bars, panels, path bar, dialogs, buttons, selection, text, errors and more. “Save theme” keeps it in the list of saved themes (with its accent colour) — switch between them with one click. “Export to file…” writes a small JSON file with all colours, “Import from file…” loads one and adds it to the saved themes, so themes can be shared. Change only the file list background and all panels, dialogs, menus and buttons take on its tint; change the text colour and secondary text follows. The “Active pane path field” colour also sets the line above the active pane and the field border, so the active pane can be marked without the accent colour. A right-click on a colour returns it to the base theme's. Grey, error and warning text in the sync, duplicate finder and tool windows now follows the theme too, and text on accent-coloured buttons turns black on a light accent.
 
 ### What's new in 0.48.1
 - **Black (OLED) theme**: Settings → Interface → Themes and accent → “Black (OLED)”. File lists, the folder tree and the photo viewer background are pure black, panels and borders only slightly lighter. The theme choices now show each theme's own colour in their circles.
 - **The folder tree no longer slows down on big folders.** When a folder with thousands of subfolders is expanded (for example `AppData\Local\Temp`), the tree only processes the rows in view; before, every mouse move redrew the window slowly (6 times slower with 2000 subfolders).
-- **How often to make the automatic settings backup**: Settings → System → Reset and backup → “Automatic backup”: every day, every 3 days, every week, every 2 weeks, every month or only before updates. A running Teka now checks every hour too, so a Teka that stays in the tray for weeks still makes its backups.
+- **How often to make the automatic settings backup**: Settings → System → Reset and backup → “Automatic backup”: every day, every 3 days, every week, every 2 weeks, every month or only before updates. A running RustCommander now checks every hour too, so a RustCommander that stays in the tray for weeks still makes its backups.
 - **No more identical backups**: an automatic backup (also the one before an update) is skipped when the settings have not changed since the last one.
 
 ### What's new in 0.48
-- **Map and disconnect network drives from Teka.** “Servers → Map network drive…”: choose the letter, type the address (`\\server\folder`, `smb://…` and `/` work too) or find it with “Browse…”, and choose whether to reconnect when signing in to Windows and whether to sign in as a different user. Windows itself asks for the password. “Disconnect network drive…” shows your network drives with check boxes; if files on a drive are open, Teka says so before disconnecting it. The first command is also in the right-click menu of This PC and Network in the folder tree. Both can be put on your own toolbar or given a key.
+- **Map and disconnect network drives from RustCommander.** “Servers → Map network drive…”: choose the letter, type the address (`\\server\folder`, `smb://…` and `/` work too) or find it with “Browse…”, and choose whether to reconnect when signing in to Windows and whether to sign in as a different user. Windows itself asks for the password. “Disconnect network drive…” shows your network drives with check boxes; if files on a drive are open, RustCommander says so before disconnecting it. The first command is also in the right-click menu of This PC and Network in the folder tree. Both can be put on your own toolbar or given a key.
 - **“Map as a drive…”** in the right-click menu of a shared folder of a computer in Network: the address is already filled in.
 - **Drives appear and disappear in This PC by themselves** when you plug in a USB stick or a network drive is connected or disconnected elsewhere; before, the open view had to be refreshed.
 - **“Remove network drive”** in the right-click menu of a drive marked “not connected” that you no longer need.
 
 ### What's new in 0.47.1
 - **Network drives in the folder tree are under “This PC” again**, next to the other drives. To keep them under “Servers”, turn on Settings → Startup and navigation → Folder tree → “Network drives under ‘Servers’ instead of ‘This PC’”.
-- **Saved network drives are shown even when they are not connected** (the server was asleep when you signed in to Windows, or Teka runs as administrator): they are marked “not connected”. Open the drive and Teka connects it with the sign-in saved in Windows; if that fails, it shows why.
-- **Signing in to a server.** When the server does not accept the saved user name or password, or denies access to the network folder, the pane shows a “Sign in to the server…” button that opens the Windows sign-in window. Teka never sees the password; Windows offers to remember it.
+- **Saved network drives are shown even when they are not connected** (the server was asleep when you signed in to Windows, or RustCommander runs as administrator): they are marked “not connected”. Open the drive and RustCommander connects it with the sign-in saved in Windows; if that fails, it shows why.
+- **Signing in to a server.** When the server does not accept the saved user name or password, or denies access to the network folder, the pane shows a “Sign in to the server…” button that opens the Windows sign-in window. RustCommander never sees the password; Windows offers to remember it.
 - **No gray frame around a group caption** (for example “Network drives” in This PC) under the mouse: the caption itself gets brighter.
 
 ### What's new in 0.47
-- **Opening several folders at once** (for example, a few selected folders or quick clicks in a row while Teka replaces File Explorer): every folder now reliably opens in the running Teka. Before, some of the launches could decide that Teka was not running and open a second one.
+- **Opening several folders at once** (for example, a few selected folders or quick clicks in a row while RustCommander replaces File Explorer): every folder now reliably opens in the running RustCommander. Before, some of the launches could decide that RustCommander was not running and open a second one.
 
 ### What's new in 0.46.35
 - **Simpler reordering in lists.** Instead of two arrows next to every row, click an item and press “Up” or “Down” below the list, or drag it by the handle on the left. This applies to the toolbar buttons, context menu items, folder tree sections and the columns in “Folder format”. Your own toolbars have “Left” and “Right” below the buttons.
@@ -158,20 +162,20 @@ Menu, button and setting names below are given as they appear in the English int
 - **Two-level tab stacks** (optional, Settings → Interface → Animations and layout). Drop a tab onto the middle of another tab, or use “Add to stack ▸” in the tab's menu, and they form a stack. In the tab strip a stack takes the place of one tab, “name (N)”; when it is selected, a second row below shows the tabs of the stack. Tabs can be reordered inside the stack, dragging the stack moves all of it (to the other pane too), and the tab menu has “Remove from stack” and “Unstack all”. With the setting off you get the usual single row; stacks are remembered.
 
 ### What's new in 0.46.29
-- **Teka no longer hangs when it starts with Windows.** If Teka started at sign-in at the same moment Windows was creating the taskbar, its window could hang forever: Teka did not appear, and launching it again opened a second copy. The cause was in the window library Teka uses (winit); Teka now ships a fixed copy of it.
+- **RustCommander no longer hangs when it starts with Windows.** If RustCommander started at sign-in at the same moment Windows was creating the taskbar, its window could hang forever: RustCommander did not appear, and launching it again opened a second copy. The cause was in the window library RustCommander uses (winit); RustCommander now ships a fixed copy of it.
 
 ### What's new in 0.46.28
 - **The photo viewer no longer gets stuck when the wheel is spun back and forth.** When several photos finished loading at once, the current one could be dropped from memory before it was shown; the previous photo stayed on screen, and the wheel and arrow keys waited for it forever. Now the current and neighbouring photos stay in memory, and a missing current photo is loaded again.
 
 ### What's new in 0.46.27
-- **Folder icons no longer disappear after a restart.** If Windows did not return the folder icon right after Teka restarted (for example, after an update), folders stayed without icons until Teka was closed and opened again. Now Teka shows the standard folder icon and tries again in 2 seconds.
+- **Folder icons no longer disappear after a restart.** If Windows did not return the folder icon right after RustCommander restarted (for example, after an update), folders stayed without icons until RustCommander was closed and opened again. Now RustCommander shows the standard folder icon and tries again in 2 seconds.
 
 ### What's new in 0.46.26
 - **Mouse wheel in the photo viewer no longer skips photos.** Spinning the wheel fast used to jump over photos that had not loaded yet. Now the wheel waits until the current photo is on screen (the arrow keys already worked this way).
 - **Folder size under the cursor appears without moving the mouse.** After moving the cursor from one folder to another and holding it still, the “…” sign did not appear and the size was not counted; it showed only after the cursor was moved away. Now counting starts on its own.
 
 ### What's new in 0.46.25
-- **“Show in folder” after Explorer restarts.** When the Explorer process (taskbar, desktop) restarted, Teka lost the registration of its windows. “Show in folder” from browsers and other apps then only opened the folder without selecting the file, and Teka came to the front several times in a row. Now it notices this within 3 seconds and registers again.
+- **“Show in folder” after Explorer restarts.** When the Explorer process (taskbar, desktop) restarted, RustCommander lost the registration of its windows. “Show in folder” from browsers and other apps then only opened the folder without selecting the file, and RustCommander came to the front several times in a row. Now it notices this within 3 seconds and registers again.
 
 ### What's new in 0.46.24
 - **Favorites bar: spacing and folders that don't fit.** Favorite folders now have visible spacing between them. Folders that don't fit the window width appear in a “»” menu at the end of the bar (before, they were simply cut off).
@@ -191,38 +195,38 @@ Menu, button and setting names below are given as they appear in the English int
 - **The copy window no longer jumps.** When many small files were copied, the “copying now” list had one to four rows and the window changed its height every frame. The block now keeps the largest height it has had during the operation.
 
 ### What's new in 0.46.19
-- **No pauses because of file-type icons.** A file type's icon (for example, photos opened by a Microsoft Store app) is now read in the background: right after the PC starts, Windows takes a while to load such apps' resources, and Teka stopped responding for 2–3 s. Until the icon is ready, a plain document icon is shown; icons of common types are prepared right after start.
+- **No pauses because of file-type icons.** A file type's icon (for example, photos opened by a Microsoft Store app) is now read in the background: right after the PC starts, Windows takes a while to load such apps' resources, and RustCommander stopped responding for 2–3 s. Until the icon is ready, a plain document icon is shown; icons of common types are prepared right after start.
 
 ### What's new in 0.46.18
-- **The crash log no longer records pauses nobody sees.** When Teka starts in the background right after signing in to Windows, its first frames (while the window is still hidden in the tray) can take a few seconds because the computer is busy starting programs. Such pauses up to 10 s are no longer logged and no longer shown as a “crash”; a visible window that stops responding for more than 2 s is still logged.
+- **The crash log no longer records pauses nobody sees.** When RustCommander starts in the background right after signing in to Windows, its first frames (while the window is still hidden in the tray) can take a few seconds because the computer is busy starting programs. Such pauses up to 10 s are no longer logged and no longer shown as a “crash”; a visible window that stops responding for more than 2 s is still logged.
 
 ### What's new in 0.46.17
-- **The window opens where you left it.** Teka now remembers the window position as well as its size (and restores it before the window is shown, without a jump). If the monitor it was on is disconnected, Windows places it.
+- **The window opens where you left it.** RustCommander now remembers the window position as well as its size (and restores it before the window is shown, without a jump). If the monitor it was on is disconnected, Windows places it.
 - **The window no longer shrinks after every restart.** With an interface scale other than 100 %, the size was stored in interface units, so after an update or restart the window got smaller (by 5 % at 105 %).
 
 ### What's new in 0.46.16
-- **Copy progress window.** Copying and moving now show in a separate window by default: from and to, a progress bar, files and bytes done, current and average speed, time left, a speed graph for the last minute, the files being copied and the queued jobs; Pause, Cancel and Hide buttons. A hidden window leaves a small filling ring on the toolbar (a copy or move icon inside; while paused the ring turns yellow and pulses, and when a “file already exists” answer is needed it shows a file-with-question-mark icon and the Teka taskbar button flashes): clicking it opens the window again, hovering shows the percentage, speed and time left, right-click offers Pause, Cancel and Open the copy window (this also works when progress on the toolbar is chosen). Showing progress only on the toolbar can be chosen in Settings → Copying → Copy progress.
-- **Faster copying.** Between SSDs and network folders Teka copies several files at once (4 by default) — noticeably faster for many small files, especially over a network; on HDDs and flash drives still one at a time. Large files (256 MB and more) are copied without the Windows cache: they don't push everything else out of memory and copy more evenly. Both options are in Settings → Copying → Speed.
-- **Copying no longer hides errors.** If a file can't be copied (in use by another program, access denied, out of space, network drive or flash drive gone), copying stops and asks: Retry, Skip, Skip all like this (same cause), Cancel all. After Retry, files of other threads that failed for the same reason are retried automatically. Before starting, Teka checks free space and warns right away if the files may not fit (Check again / Copy anyway). If anything was skipped, a “Not everything was copied” window lists the files and causes, with Retry skipped and Copy the list.
-- **Teka no longer loads the CPU while idle.** The path bar with a grey “trail” (folders from the Forward history) asked to scroll itself every frame to a place it could not reach, so the window repainted endlessly (≈ 70 % of a core, growing memory). Found thanks to the endless-frames log from 0.46.13.
+- **Copy progress window.** Copying and moving now show in a separate window by default: from and to, a progress bar, files and bytes done, current and average speed, time left, a speed graph for the last minute, the files being copied and the queued jobs; Pause, Cancel and Hide buttons. A hidden window leaves a small filling ring on the toolbar (a copy or move icon inside; while paused the ring turns yellow and pulses, and when a “file already exists” answer is needed it shows a file-with-question-mark icon and the RustCommander taskbar button flashes): clicking it opens the window again, hovering shows the percentage, speed and time left, right-click offers Pause, Cancel and Open the copy window (this also works when progress on the toolbar is chosen). Showing progress only on the toolbar can be chosen in Settings → Copying → Copy progress.
+- **Faster copying.** Between SSDs and network folders RustCommander copies several files at once (4 by default) — noticeably faster for many small files, especially over a network; on HDDs and flash drives still one at a time. Large files (256 MB and more) are copied without the Windows cache: they don't push everything else out of memory and copy more evenly. Both options are in Settings → Copying → Speed.
+- **Copying no longer hides errors.** If a file can't be copied (in use by another program, access denied, out of space, network drive or flash drive gone), copying stops and asks: Retry, Skip, Skip all like this (same cause), Cancel all. After Retry, files of other threads that failed for the same reason are retried automatically. Before starting, RustCommander checks free space and warns right away if the files may not fit (Check again / Copy anyway). If anything was skipped, a “Not everything was copied” window lists the files and causes, with Retry skipped and Copy the list.
+- **RustCommander no longer loads the CPU while idle.** The path bar with a grey “trail” (folders from the Forward history) asked to scroll itself every frame to a place it could not reach, so the window repainted endlessly (≈ 70 % of a core, growing memory). Found thanks to the endless-frames log from 0.46.13.
 
 ### What's new in 0.46.15
-- **Teka starts on a clean Windows.** The program used to need the Visual C++ library (`VCRUNTIME140.dll`): on a computer without it an error window appeared instead of Teka, and the silent install hung. Now everything needed is built into the exe.
+- **RustCommander starts on a clean Windows.** The program used to need the Visual C++ library (`VCRUNTIME140.dll`): on a computer without it an error window appeared instead of RustCommander, and the silent install hung. Now everything needed is built into the exe.
 
 ### What's new in 0.46.14
-- **Silent install never waits for UAC.** `TekaSetup.exe --install --silent` without administrator rights no longer asks for permission (nobody could confirm it, and the install hung): a new install goes to the per-user folder `%LOCALAPPDATA%\Programs\Teka`. An explicitly given protected folder (`--dir=…`) without rights exits at once with code 1. With administrator rights it still installs to `C:\Program Files\Teka`.
+- **Silent install never waits for UAC.** `RustCommanderSetup.exe --install --silent` without administrator rights no longer asks for permission (nobody could confirm it, and the install hung): a new install goes to the per-user folder `%LOCALAPPDATA%\Programs\RustCommander`. An explicitly given protected folder (`--dir=…`) without rights exits at once with code 1. With administrator rights it still installs to `C:\Program Files\RustCommander`.
 
 ### What's new in 0.46.13
-- **The close button in background mode always hides the window to the tray.** After a few hours of work Teka sometimes stopped reacting to the close button (and to closing from the taskbar), while the rest of the window kept working. Now the window is hidden right away at the Windows level instead of through the UI engine. Without background mode the close button still exits.
+- **The close button in background mode always hides the window to the tray.** After a few hours of work RustCommander sometimes stopped reacting to the close button (and to closing from the taskbar), while the rest of the window kept working. Now the window is hidden right away at the Windows level instead of through the UI engine. Without background mode the close button still exits.
 - **Less work in every frame.** The list of frequently visited folders no longer checks every folder on disk in every frame — only once every few seconds.
-- **Diagnostics for endless repainting.** If the window keeps drawing frames for a minute without any user input, Teka writes to the local crash log (`teka-crash.log`) which places in the code asked for it. Nothing is sent anywhere.
+- **Diagnostics for endless repainting.** If the window keeps drawing frames for a minute without any user input, RustCommander writes to the local crash log (`rustcommander-crash.log`) which places in the code asked for it. Nothing is sent anywhere.
 
 ### What's new in 0.46.12
 - **Shortcut properties show what the shortcut points to.** For a shortcut (.lnk) the Properties window has a “Shortcut” card: the target (the full path — a click opens its folder and selects the file), arguments, the start-in folder and the comment, plus a “Show target in folder” button. A Microsoft Store app shortcut shows the app's name; a target that no longer exists is marked “(not found)”. The “Opens with” row is gone for shortcuts. Symbolic links and junctions get a similar card showing where the link leads.
 - **Cards in Properties are aligned.** Cards in the left and right columns of the same row have the same height, so their borders and titles line up.
 
 ### What's new in 0.46.11
-- **Installing without a window.** `TekaSetup.exe --install --silent` installs Teka with the default choices (folder `C:\Program Files\Teka`, a Start menu shortcut, background mode) and shows no window; `--dir="folder"` picks another folder, `--desktop` adds a desktop shortcut too. When updating, the folder, shortcuts and settings stay as they were. Uninstalling without questions: `Teka.exe --uninstall --silent` (settings are kept). This lets winget and admin scripts install Teka.
+- **Installing without a window.** `RustCommanderSetup.exe --install --silent` installs RustCommander with the default choices (folder `C:\Program Files\RustCommander`, a Start menu shortcut, background mode) and shows no window; `--dir="folder"` picks another folder, `--desktop` adds a desktop shortcut too. When updating, the folder, shortcuts and settings stay as they were. Uninstalling without questions: `RustCommander.exe --uninstall --silent` (settings are kept). This lets winget and admin scripts install RustCommander.
 
 ### What's new in 0.46.10
 - **The folder tree follows the active panel.** When you open a folder, the tree expands the path to it, scrolls to it and highlights it. Before, the branch expanded only one level (subfolders are read in the background and expanding is animated), scrolling did not work at all, and a path through a hidden folder (AppData) stopped there. Now a hidden folder on the path is shown while the panel is inside it, and letter case in the path does not matter.
@@ -231,7 +235,7 @@ Menu, button and setting names below are given as they appear in the English int
 - **Holding an arrow key in the photo viewer flips through photos.** The number in the title used to run while the screen kept the first photo: key auto-repeat (≈ 30 times a second) outran reading the photos, so none had time to appear. Now a repeat only moves on from a photo that is already shown — photos change as fast as they can be read.
 
 ### What's new in 0.46.8
-- **Photos rotated by EXIF open at once.** Phone and camera shots rotated by the EXIF tag (portrait ones) took minutes to decode: the viewer showed “Reading…”, looked frozen, and Teka stayed in the process list after closing. Such a file (5184×3456) now takes ≈ 0.15 s. This also removes the viewer “freezes” in folders full of such photos.
+- **Photos rotated by EXIF open at once.** Phone and camera shots rotated by the EXIF tag (portrait ones) took minutes to decode: the viewer showed “Reading…”, looked frozen, and RustCommander stayed in the process list after closing. Such a file (5184×3456) now takes ≈ 0.15 s. This also removes the viewer “freezes” in folders full of such photos.
 - **Crash log in a compact window.** Each crash is a separate card: what happened, when, the version and how long a freeze lasted; the stack is under “Details”. “Report on GitHub” on the card opens a new issue with that record (you need to be signed in to GitHub, then press “Create”); “Copy the whole log” is at the bottom.
 - **Sorting by name shows no arrow.** The default order (by name, A to Z) is not marked in the header; the arrow appears only when the order is changed.
 - **Batch rename**: the bottom buttons have frames, the same width and a margin from the edge; “OK” is highlighted. The preset search is at the top, under “Save preset…”; presets have checkboxes: the one whose settings are in effect is ticked, unticking it restores the defaults.
@@ -243,7 +247,7 @@ Menu, button and setting names below are given as they appear in the English int
 ### What's new in 0.46.7
 - **Batch rename, redone.** Modes “Wildcards * and ?”, “Find and replace” and “Regular expression”; old and new name; capitalization and numbering (“from 0001, step 1”, the number goes where `[#]` is); options: apply actions even without a match, number clashing names, hide unchanged items, rename files in subfolders, treat the same names with different extensions as one. The preview has a checkbox per file; presets on the left (ready-made and your own, with search); “Apply” keeps the window open and “Undo” returns the names; the clipboard menu copies the old or new names and pastes a list of new names.
 - **Your own format for a folder.** Right-click the column headers → “Save format for this folder” (or “for folder and subfolders”): sorting, columns and widths stay with that folder. New page “Settings → File list → Folder formats”: the list of saved folders, and what a folder without its own format uses — the previous folder's format (as before) or the default one.
-- **Japanese, Chinese and Korean names** are shown instead of squares: Teka loads the Windows font only when such a name appears.
+- **Japanese, Chinese and Korean names** are shown instead of squares: RustCommander loads the Windows font only when such a name appears.
 - **Links work.** “Help → Where to find what”, “Report on GitHub” and the links in cloud settings did nothing — they now open in the browser.
 - **Edit a saved server.** In “Servers” there is a pencil to the right of each saved connection: it opens the filled-in connection window. Also, “davs://…” typed into the server field now connects over HTTPS, not HTTP.
 - **Folder sizes** counted with “Calculate folder sizes” or “Folder sizes always” no longer stay after you leave the folder — like sizes under the pointer, they are counted afresh.
@@ -253,22 +257,22 @@ Menu, button and setting names below are given as they appear in the English int
 
 ### What's new in 0.46.6
 - **Drive properties: the panels no longer overlap.** Used, free and capacity are shown briefly (the exact byte count is in the tooltip), so the “Disk space” panel no longer pushes into the neighbouring one.
-- **“Change…” next to “Opens with” opens Windows Settings → Default apps.** In Windows 11 the app picker opens a file “Just once” only — apps are not allowed to set the default app, so it is changed in Settings (type the extension, e.g. .jpg). The app name in “Properties” updates when you return to Teka.
+- **“Change…” next to “Opens with” opens Windows Settings → Default apps.** In Windows 11 the app picker opens a file “Just once” only — apps are not allowed to set the default app, so it is changed in Settings (type the extension, e.g. .jpg). The app name in “Properties” updates when you return to RustCommander.
 
 ### What's new in 0.46.5
-- **Drive properties in Teka's own window.** “Properties” of a local drive now shows the name, type, file system, used and free space with a fill bar, and the Windows tools “Disk Cleanup” and “Optimize”. The old Windows window is still one click away (“Windows properties…”); network drives open it as before.
+- **Drive properties in RustCommander's own window.** “Properties” of a local drive now shows the name, type, file system, used and free space with a fill bar, and the Windows tools “Disk Cleanup” and “Optimize”. The old Windows window is still one click away (“Windows properties…”); network drives open it as before.
 - **“Open with…” works.** The button in “Properties” (and “Change…” next to “Opens with”) used an old Windows action that Windows 10/11 often ignores. It now opens the same app picker as File Explorer.
-- **“Open with…” in the right-click menu.** For a single file Teka puts its own item in place of the Windows submenu, which Windows fills on the fly and which was sometimes empty or missing (in archives and the Recycle Bin — always).
+- **“Open with…” in the right-click menu.** For a single file RustCommander puts its own item in place of the Windows submenu, which Windows fills on the fly and which was sometimes empty or missing (in archives and the Recycle Bin — always).
 
 ### What's new in 0.46.4
 - **The image viewer no longer freezes on a slow or network drive.** On every frame the viewer checked whether the photo exists on disk (and read its date for the F10 overlay). When the photo was on a network drive or a disk that had gone to sleep, each check waited for the drive, and the window froze for seconds. This is now found out once, in the background, while the photo loads.
-- **“Report on GitHub” fills in the issue.** The button opens a new issue in Teka's repository with the title and the latest report entry already filled in — just add what you were doing and submit. A very long entry is shortened; the whole report is still copied (Ctrl+V).
+- **“Report on GitHub” fills in the issue.** The button opens a new issue in RustCommander's repository with the title and the latest report entry already filled in — just add what you were doing and submit. A very long entry is shortened; the whole report is still copied (Ctrl+V).
 
 ### What's new in 0.46.3
 - **The window no longer waits for a folder or an archive.** After a click the address and headers change at once, and the list follows as soon as it is ready. Before, the window stood still for up to 0.15 s. “Reading…” now appears only if reading really takes long (over 0.3 s).
 - **Folders show their list first.** Colour labels stored in NTFS streams are read afterwards in the background: in System32 they alone took 66 ms. The list appears in 0.09 s instead of 0.18 s.
-- **ZIP archives open 6–10 times faster.** Teka reads the archive's table of contents itself: 21,600 items in 14 ms instead of 142 ms. A file for viewing is taken straight from its place in the archive, without parsing the whole archive again.
-- **7z, TAR, CAB and other archives open faster.** The reader process (it guards Teka against damaged archives) is now started once and waits for the next request, instead of starting anew for each archive (~75 ms). It starts in advance when the folder contains archives and exits after 10 minutes without work. A 7z of 470 MB opens in 0.05 s instead of 0.12 s.
+- **ZIP archives open 6–10 times faster.** RustCommander reads the archive's table of contents itself: 21,600 items in 14 ms instead of 142 ms. A file for viewing is taken straight from its place in the archive, without parsing the whole archive again.
+- **7z, TAR, CAB and other archives open faster.** The reader process (it guards RustCommander against damaged archives) is now started once and waits for the next request, instead of starting anew for each archive (~75 ms). It starts in advance when the folder contains archives and exits after 10 minutes without work. A 7z of 470 MB opens in 0.05 s instead of 0.12 s.
 - **Long TGZ archives show their contents bit by bit,** as they are read: they have no table of contents and must be read from the start.
 - **Scrollbars are thicker and always visible:** 8 px at rest, 14 px under the cursor, with a more contrasting handle that does not cover the text.
 
@@ -276,18 +280,18 @@ Menu, button and setting names below are given as they appear in the English int
 - **Rectangle selection picks exactly the rows it covers.** There is a small gap between table rows, and the rectangle ignored it: the further down the list, the more it slid onto the rows below.
 - **“Show in folder” from browsers and other programs scrolls to the file.** In large folders the file was selected but stayed off-screen: the request to scroll ran before the list had been read.
 - **Large folders open at once.** 27,000 items take 0.12 s, without “Reading…”. Names are in the same order as in File Explorer, but sorting now takes milliseconds instead of a tenth of a second, twice.
-- **Files from archives come from memory when opened again.** Temporary copies for programs and the viewer are removed when Teka closes (and whatever could not be removed — at the next start).
+- **Files from archives come from memory when opened again.** Temporary copies for programs and the viewer are removed when RustCommander closes (and whatever could not be removed — at the next start).
 
 ### What's new in 0.46.1
-- **Large RAR files open instantly.** To list a solid archive, all of it had to be unpacked: over 4 s for 1 GB. Teka now reads only the headers, which takes milliseconds at any size. Old solid RAR files that Windows cannot read open too (files are taken out by UnRAR, which comes with WinRAR).
+- **Large RAR files open instantly.** To list a solid archive, all of it had to be unpacked: over 4 s for 1 GB. RustCommander now reads only the headers, which takes milliseconds at any size. Old solid RAR files that Windows cannot read open too (files are taken out by UnRAR, which comes with WinRAR).
 - **Folders inside an archive open without reading it again.** The list is remembered until the archive changes.
 - **A file from an archive does not hold the window.** While it is being taken out, you see “Reading…” or a line in the operation queue. Large files that cannot be previewed are no longer taken out for nothing.
 - **The folder size under the pointer does not go stale.** When you switch to another window, pane, tab or folder, the calculated size disappears, and pointing at the folder again calculates it anew. Space and “Calculate size” always recalculate too.
 
 ### What's new in 0.46
-- **RAR and 7z open in Teka without 7-Zip.** Before, they needed 7-Zip or NanaZip, and without it the archive opened in another program. Now Teka reads RAR, 7z, TAR, GZ and CAB with Windows' own means (older Windows 10 versions do not support all of them).
+- **RAR and 7z open in RustCommander without 7-Zip.** Before, they needed 7-Zip or NanaZip, and without it the archive opened in another program. Now RustCommander reads RAR, 7z, TAR, GZ and CAB with Windows' own means (older Windows 10 versions do not support all of them).
 - **View files in an archive without extracting anything.** Double-clicking a text, a PDF or a document in an archive opens the built-in viewer, as it already did for photos.
-- **Choice of archiver.** Settings → File operations → Deleting and archives: open in Teka (the default), in one of the installed archivers (7-Zip, NanaZip, WinRAR, PeaZip, Bandizip), in another program or in the one chosen in Windows.
+- **Choice of archiver.** Settings → File operations → Deleting and archives: open in RustCommander (the default), in one of the installed archivers (7-Zip, NanaZip, WinRAR, PeaZip, Bandizip), in another program or in the one chosen in Windows.
 - **Password-protected archives** show an “Open in an archiver” button next to the explanation. Multi-volume RAR files (`.part1.rar`) open in the archiver right away.
 
 ### What's new in 0.45.1
@@ -302,77 +306,77 @@ Menu, button and setting names below are given as they appear in the English int
 - **Pages moved to clearer places.** The language is on “Interface → Language and scale”; background mode, replacing File Explorer and administrator rights are in the new “System” group together with backups; “Folder tree” is in “Startup and navigation”.
 - **Folder size under the pointer.** Keep the pointer on a folder and its size appears in the Size column in a moment. Works for folders on the computer's drives and USB sticks, not for network ones; can be turned off in “File list → Folder sizes”.
 - **Clear sorting by name.** Digits and symbols first, then Latin, then Cyrillic. Special Windows folders (Downloads, Documents…) are placed by the name you see, not by the hidden English one.
-- **A guide “Where to find things”.** [GUIDE.en.md](https://github.com/BaeronGreg/teka/blob/main/GUIDE.en.md): what you want to do → where to click, plus a map of all settings pages. It opens from the Help menu.
+- **A guide “Where to find things”.** [GUIDE.en.md](https://github.com/jturi/rustcommander/blob/main/GUIDE.en.md): what you want to do → where to click, plus a map of all settings pages. It opens from the Help menu.
 - **Untranslated labels fixed.** Toolbar buttons, context menu items, keyboard commands and the help on column formulas in the settings were always in Ukrainian.
 
 ### What's new in 0.44.19
-- **A sleeping drive no longer freezes Teka.** A hard drive that Windows has turned off can take several seconds to spin up. Teka now waits for a drive at most 0.15 s: if it has not answered, the panel shows “Reading…” and you can keep working; the folder appears by itself. This covers folders, the tree, “This PC”, archives, icons and the preview pane.
+- **A sleeping drive no longer freezes RustCommander.** A hard drive that Windows has turned off can take several seconds to spin up. RustCommander now waits for a drive at most 0.15 s: if it has not answered, the panel shows “Reading…” and you can keep working; the folder appears by itself. This covers folders, the tree, “This PC”, archives, icons and the preview pane.
 - **Opening a file does not hold the window** while Windows starts the program.
-- **Short freezes are in the crash log.** Teka now records a window that did not respond for 2 s or more (before — 10 s). Short freezes are not reported at the next start.
+- **Short freezes are in the crash log.** RustCommander now records a window that did not respond for 2 s or more (before — 10 s). Short freezes are not reported at the next start.
 - **Google documents can be downloaded.** In Google Drive, Docs, Sheets and Slides are shown as .docx, .xlsx and .pptx (drawings — as .pdf) and can be opened and copied like ordinary files. Google limits such files to 10 MB. Changes are not sent back to the Google document: an uploaded file is saved next to it.
-- **Language in the installer.** The setup window has a language choice; Teka starts in the same language.
-- **The name of the program is no longer translated.** With a language other than Ukrainian, Windows showed Teka as “Folder” in the list of installed programs and in the tray; the window title was always Ukrainian. Now it is “Teka” everywhere.
+- **Language in the installer.** The setup window has a language choice; RustCommander starts in the same language.
+- **The name of the program is no longer translated.** With a language other than Ukrainian, Windows showed RustCommander as “Folder” in the list of installed programs and in the tray; the window title was always Ukrainian. Now it is “RustCommander” everywhere.
 
 ### What's new in 0.44.18
-- **File Explorer opened on purpose stays File Explorer.** When Teka replaces File Explorer and you open an Explorer window yourself, folders in it open in the same window. To go to Teka, right-click → “Open in Teka”. Folders on the desktop and from other programs open in Teka as before.
-- **Right-click in the path bar.** Right-clicking a folder or an archive in the path opens the same menu as in the list: Windows items (open with, copy, delete, rename, properties) and Teka's. Parts inside an archive or on a server have “Open in new tab” and “Open in the other pane”.
-- **Archives from the desktop and other programs.** Teka can be chosen as the program for ZIP, 7z, RAR and others: Settings → Startup and navigation → System → “Open archives in Teka…” opens the Windows default apps page (only you can make the choice there). The archive opens in a tab.
-- **“Show in folder” with an archive open.** If Teka started with an archive or This PC in the first pane, “Show in folder” from other programs could open File Explorer. Fixed.
+- **File Explorer opened on purpose stays File Explorer.** When RustCommander replaces File Explorer and you open an Explorer window yourself, folders in it open in the same window. To go to RustCommander, right-click → “Open in RustCommander”. Folders on the desktop and from other programs open in RustCommander as before.
+- **Right-click in the path bar.** Right-clicking a folder or an archive in the path opens the same menu as in the list: Windows items (open with, copy, delete, rename, properties) and RustCommander's. Parts inside an archive or on a server have “Open in new tab” and “Open in the other pane”.
+- **Archives from the desktop and other programs.** RustCommander can be chosen as the program for ZIP, 7z, RAR and others: Settings → Startup and navigation → System → “Open archives in RustCommander…” opens the Windows default apps page (only you can make the choice there). The archive opens in a tab.
+- **“Show in folder” with an archive open.** If RustCommander started with an archive or This PC in the first pane, “Show in folder” from other programs could open File Explorer. Fixed.
 
 ### What's new in 0.44.17
-- **Smooth scrolling in large folders.** When something in a folder with hundreds of files changed (a download, a program writing a file), Teka re-read the whole list in the middle of scrolling, which caused a hitch. Such a list is now re-read in the background. Icons of programs and shortcuts are also read in the background: the usual icon is shown first, then the file's own.
-- **Thumbnails no longer disappear in long folders.** After 1500 thumbnails Teka dropped all of them, including the visible ones, and loaded them again. Now only those not shown for a long time are dropped.
-- **Properties from the right-click menu open Teka's own window**, the same as Alt+Enter. For several files, drives and network folders it is still the Windows window; from Teka's window it opens with “Windows properties…”.
+- **Smooth scrolling in large folders.** When something in a folder with hundreds of files changed (a download, a program writing a file), RustCommander re-read the whole list in the middle of scrolling, which caused a hitch. Such a list is now re-read in the background. Icons of programs and shortcuts are also read in the background: the usual icon is shown first, then the file's own.
+- **Thumbnails no longer disappear in long folders.** After 1500 thumbnails RustCommander dropped all of them, including the visible ones, and loaded them again. Now only those not shown for a long time are dropped.
+- **Properties from the right-click menu open RustCommander's own window**, the same as Alt+Enter. For several files, drives and network folders it is still the Windows window; from RustCommander's window it opens with “Windows properties…”.
 
 ### What's new in 0.44.16
-- **“This PC”, Recycle Bin and Network on the desktop open in Teka.** When Teka replaces File Explorer, double-clicking these icons now opens a tab in Teka; before, only folders and drives did. Nothing to set up: if the replacement is on, the icons are added when the new version starts. Turning the replacement off restores them too.
+- **“This PC”, Recycle Bin and Network on the desktop open in RustCommander.** When RustCommander replaces File Explorer, double-clicking these icons now opens a tab in RustCommander; before, only folders and drives did. Nothing to set up: if the replacement is on, the icons are added when the new version starts. Turning the replacement off restores them too.
 
 ### What's new in 0.44.15
-- **The Recycle Bin opens in Teka.** Clicking “Recycle Bin” in the folder tree opens it in the panel instead of File Explorer: deleted files from all drives, “Original location” and “Date deleted” columns (newest first), preview and thumbnails as for ordinary files. Right-click — “Restore” (to the original place; if a file with that name is already there — next to it, with “(2)”), “Delete permanently” (Del) and “Empty Recycle Bin”, with a confirmation. A restore can be undone (Ctrl+Z puts it back into the Recycle Bin).
-- **Network opens in Teka.** Clicking “Network” shows what Windows sees: computers and other devices (a router, media devices, printers). Double-clicking a device opens it the way File Explorer does (usually its web page); a computer shows its shared folders, which open as ordinary network folders. Typing `\\computer` in the path bar also lists its shared folders; “Up” from a shared folder goes back to them. If no computers are visible (network discovery is off, the network is “Public”), Teka says so. File Explorer is still in the right-click menu.
+- **The Recycle Bin opens in RustCommander.** Clicking “Recycle Bin” in the folder tree opens it in the panel instead of File Explorer: deleted files from all drives, “Original location” and “Date deleted” columns (newest first), preview and thumbnails as for ordinary files. Right-click — “Restore” (to the original place; if a file with that name is already there — next to it, with “(2)”), “Delete permanently” (Del) and “Empty Recycle Bin”, with a confirmation. A restore can be undone (Ctrl+Z puts it back into the Recycle Bin).
+- **Network opens in RustCommander.** Clicking “Network” shows what Windows sees: computers and other devices (a router, media devices, printers). Double-clicking a device opens it the way File Explorer does (usually its web page); a computer shows its shared folders, which open as ordinary network folders. Typing `\\computer` in the path bar also lists its shared folders; “Up” from a shared folder goes back to them. If no computers are visible (network discovery is off, the network is “Public”), RustCommander says so. File Explorer is still in the right-click menu.
 
 ### What's new in 0.44.14
-- **A sleeping computer no longer freezes Teka.** Folders of another computer connected as a drive (a MacBook, a NAS) are now read in the background: while it sleeps or is turned off, Teka keeps working and shows “Connecting to the server…”, then a message with a “Try again” button. When the computer is back, the folder opens by itself.
+- **A sleeping computer no longer freezes RustCommander.** Folders of another computer connected as a drive (a MacBook, a NAS) are now read in the background: while it sleeps or is turned off, RustCommander keeps working and shows “Connecting to the server…”, then a message with a “Try again” button. When the computer is back, the folder opens by itself.
 - **Such computers are under “Servers”.** In the folder tree, network drives moved from “This PC” to “Servers”; if the computer does not respond, it is marked “offline”.
-- **Faster over Wi-Fi.** In network folders Teka no longer asks the server separately for the label and icon of every file. Labels set in Teka are still shown.
-- **Freezes are written to the crash log.** If the window stops responding for more than 10 s, Teka records it, even when Windows or you close the frozen program. Before, the log only had crashes.
+- **Faster over Wi-Fi.** In network folders RustCommander no longer asks the server separately for the label and icon of every file. Labels set in RustCommander are still shown.
+- **Freezes are written to the crash log.** If the window stops responding for more than 10 s, RustCommander records it, even when Windows or you close the frozen program. Before, the log only had crashes.
 
 ### What's new in 0.44.13
-- **An unreachable network drive no longer freezes Teka.** If a computer whose folder is mapped as a drive is turned off, Windows waits about 20 s for every request to that drive, and Teka's window froze with it — at startup, in “This PC” and when closing. Network drives and frequent folders are now checked in the background. Opening a folder on such a drive yourself still has to wait for the network.
-- **No second Teka.** While the window was busy, another launch got no answer and opened a second copy. Now the running Teka always answers.
-- **Updating and closing work with a minimized window.** If the window was minimized or hidden during an update, the update did not finish and the old version stayed running; closing a minimized window quit Teka instead of hiding it to the tray.
+- **An unreachable network drive no longer freezes RustCommander.** If a computer whose folder is mapped as a drive is turned off, Windows waits about 20 s for every request to that drive, and RustCommander's window froze with it — at startup, in “This PC” and when closing. Network drives and frequent folders are now checked in the background. Opening a folder on such a drive yourself still has to wait for the network.
+- **No second RustCommander.** While the window was busy, another launch got no answer and opened a second copy. Now the running RustCommander always answers.
+- **Updating and closing work with a minimized window.** If the window was minimized or hidden during an update, the update did not finish and the old version stayed running; closing a minimized window quit RustCommander instead of hiding it to the tray.
 
 ### What's new in 0.44.12
-- **A server that went to sleep no longer freezes Teka.** Server operations (FTP, SFTP, WebDAV, cloud) now run in their own queue: if a server stops responding (for example, you closed the lid of a laptop you were connected to over SFTP), local copies, renames and new folders run right away instead of waiting for it.
+- **A server that went to sleep no longer freezes RustCommander.** Server operations (FTP, SFTP, WebDAV, cloud) now run in their own queue: if a server stops responding (for example, you closed the lid of a laptop you were connected to over SFTP), local copies, renames and new folders run right away instead of waiting for it.
 - **SFTP: a dropped connection is detected in about 15 s** (it used to take up to 80 s per operation), with a clear message: “the server is not responding — the connection was lost”. A drop during sign-in no longer clears the saved password. An interrupted download resumes where it stopped once the server is back.
 
 ### What's new in 0.44.11
 - **Several drives in “This PC”.** Drag a selection rectangle from empty space (or from a drive row), Ctrl+click adds or removes a drive, Shift+click selects a range; clicking empty space clears the selection.
-- **Files from the desktop and Explorer go where you drop them.** Dragging in from outside now works like dragging inside Teka: drop on a folder in the list, a tab or a tree node, hover over a folder to open it, or drop on empty space for the folder of the panel under the cursor. Before, files went to the active panel’s folder, and if that was “This PC” you only got “Drag files onto a panel with a folder”.
+- **Files from the desktop and Explorer go where you drop them.** Dragging in from outside now works like dragging inside RustCommander: drop on a folder in the list, a tab or a tree node, hover over a folder to open it, or drop on empty space for the folder of the panel under the cursor. Before, files went to the active panel’s folder, and if that was “This PC” you only got “Drag files onto a panel with a folder”.
 
 ### What's new in 0.44.10
-- **Teka starts right after signing in to Windows.** Autostart is now a scheduled task “at sign-in” (no administrator rights, normal priority) that Windows runs together with Explorer. Before, Teka was in the general startup queue, and Windows started it with a delay — up to two minutes after the desktop appeared, so double-clicking the desktop did not work for a long time. Existing autostart is moved over on the first run of the new version.
-- **Updating cleans up leftovers of old versions** (“Teka.exe.old”, “.old2”…) from previous updates.
+- **RustCommander starts right after signing in to Windows.** Autostart is now a scheduled task “at sign-in” (no administrator rights, normal priority) that Windows runs together with Explorer. Before, RustCommander was in the general startup queue, and Windows started it with a delay — up to two minutes after the desktop appeared, so double-clicking the desktop did not work for a long time. Existing autostart is moved over on the first run of the new version.
+- **Updating cleans up leftovers of old versions** (“RustCommander.exe.old”, “.old2”…) from previous updates.
 
 ### What's new in 0.44.9
 - **Many tabs, all reachable.** A tab strip that does not fit scrolls with the mouse wheel; the selected tab scrolls into view by itself. Scrolling is animated. “«” at the start and “»” at the end of the strip: click scrolls the tabs (right from the end goes back to the start), hold shows the list of all tabs.
-- **Updating no longer stops on the old file.** If the previous version is still in use (a Teka process that did not exit), the old version is set aside under another name — before, updating in Program Files failed with “could not replace the program file”.
+- **Updating no longer stops on the old file.** If the previous version is still in use (a RustCommander process that did not exit), the old version is set aside under another name — before, updating in Program Files failed with “could not replace the program file”.
 
 ### What's new in 0.44.8
-- **Admin no longer closes Teka.** Sometimes a Teka process did not finish after closing: the window was gone but the process hung on. A new Teka (after the Admin button or a shortcut) handed its request to that process and quit — so there was no Teka at all, or a second Teka appeared in the tray. Now a new Teka waits for an answer from the running one and, if there is none, opens itself.
-- **Folders from outside open in the window you used.** With several Teka windows open, a folder opened from the desktop or Explorer appears as a new tab in the window you used last, and that window comes to the front.
-- **“Teka.exe --quit”** closes the running Teka, even when it is hidden in the tray.
+- **Admin no longer closes RustCommander.** Sometimes a RustCommander process did not finish after closing: the window was gone but the process hung on. A new RustCommander (after the Admin button or a shortcut) handed its request to that process and quit — so there was no RustCommander at all, or a second RustCommander appeared in the tray. Now a new RustCommander waits for an answer from the running one and, if there is none, opens itself.
+- **Folders from outside open in the window you used.** With several RustCommander windows open, a folder opened from the desktop or Explorer appears as a new tab in the window you used last, and that window comes to the front.
+- **“RustCommander.exe --quit”** closes the running RustCommander, even when it is hidden in the tray.
 - **Rubber-band selection.** Hold the left button on empty space in the list and drag — every file under the rectangle is selected (Ctrl toggles, Shift adds). In Details you can also start it on a row, to the right of the file name; dragging the name itself still moves files. The list scrolls by itself near its edge.
-- **Drag files out of Teka.** Drag files onto the desktop, into Explorer, another Teka window or another program: as soon as the pointer leaves the window, Windows takes over the drag (Shift moves).
+- **Drag files out of RustCommander.** Drag files onto the desktop, into Explorer, another RustCommander window or another program: as soon as the pointer leaves the window, Windows takes over the drag (Shift moves).
 - **You can see what you drag.** A compact file icon (a thumbnail for photos) sits above and to the left of the cursor, with the file count and an action mark (“+” copies, an arrow moves with Shift).
 - **New “File already exists” window.** Two cards, New and Existing, with thumbnails, size, date and “larger”/“newer” tags; large buttons with an explanation: Replace, Skip, Keep newer, Keep both (showing the name the copy will get).
-- **Which files open in Teka and which in Windows programs.** Settings → Viewer → Photos and documents: ticks for groups (Markdown, text and code, web pages, PDF, Word, Excel, PowerPoint, other) and two extension lists, “always in Teka” and “always with the Windows program” (they also apply to photos and archives). For example: .md in Teka, Office documents in Microsoft Office.
+- **Which files open in RustCommander and which in Windows programs.** Settings → Viewer → Photos and documents: ticks for groups (Markdown, text and code, web pages, PDF, Word, Excel, PowerPoint, other) and two extension lists, “always in RustCommander” and “always with the Windows program” (they also apply to photos and archives). For example: .md in RustCommander, Office documents in Microsoft Office.
 
 ### What's new in 0.44.7
-- **One Teka in the tray, even when running as administrator.** When Teka ran as administrator (the Admin button), a normal start — a shortcut, autostart, opening a folder — could not reach it and opened a second Teka, so two icons appeared in the tray. Now a normal start passes the folder to the running Teka and brings its window up.
+- **One RustCommander in the tray, even when running as administrator.** When RustCommander ran as administrator (the Admin button), a normal start — a shortcut, autostart, opening a folder — could not reach it and opened a second RustCommander, so two icons appeared in the tray. Now a normal start passes the folder to the running RustCommander and brings its window up.
 
 ### What's new in 0.44.6
-- **Trial DirectX 12 removed.** Testing showed DirectX 12 does not remove the ghosting while resizing the window, so it is gone; Teka draws with OpenGL only, and the program file is ≈ 3 MB smaller. If you see ghosting while resizing on an NVIDIA card, a program profile in the NVIDIA control panel helps: “Vulkan/OpenGL present method” → “Auto”.
+- **Trial DirectX 12 removed.** Testing showed DirectX 12 does not remove the ghosting while resizing the window, so it is gone; RustCommander draws with OpenGL only, and the program file is ≈ 3 MB smaller. If you see ghosting while resizing on an NVIDIA card, a program profile in the NVIDIA control panel helps: “Vulkan/OpenGL present method” → “Auto”.
 
 ### What's new in 0.44.5
 - **Cyrillic on FTP.** File and folder names on FTP servers (a phone, for example) are shown correctly instead of garbled text; opening, copying, renaming and deleting such files works too. Old servers using a Windows code page still work.
@@ -381,18 +385,18 @@ Menu, button and setting names below are given as they appear in the English int
 - **New icons in the folder tree header.** Collapse and Hide tree use icons in the style of the rest of the program instead of the “⊟” and “✕” symbols.
 
 ### What's new in 0.44.4
-- **Updates no longer hang.** The program file is replaced in the background, so Teka does not freeze while the Windows permission prompt (UAC) is open, and the prompt appears on top of Teka. The old copy exits right away after an update or Admin restart, and the new one stops it if it still has not closed — before, the old process sometimes stayed and the new version did not start. No more ghost icons in the tray.
-- **Crash log.** If Teka crashes (a program error or an abnormal termination), a record is saved in `teka-crash.log` next to the settings — only on your computer, nothing is sent. On the next start a window shows the record with “Copy report”, “Report on GitHub” (copies the report and opens the new issue page) and “Open log folder”. The whole log — Help → Crash log.
+- **Updates no longer hang.** The program file is replaced in the background, so RustCommander does not freeze while the Windows permission prompt (UAC) is open, and the prompt appears on top of RustCommander. The old copy exits right away after an update or Admin restart, and the new one stops it if it still has not closed — before, the old process sometimes stayed and the new version did not start. No more ghost icons in the tray.
+- **Crash log.** If RustCommander crashes (a program error or an abnormal termination), a record is saved in `rustcommander-crash.log` next to the settings — only on your computer, nothing is sent. On the next start a window shows the record with “Copy report”, “Report on GitHub” (copies the report and opens the new issue page) and “Open log folder”. The whole log — Help → Crash log.
 - **Collapse the whole tree.** A double-click on the “⊟” button in the folder tree header collapses everything: folders, This PC and the groups (Favourites, Servers…). A single click still collapses everything except the path to the current folder.
-- **Privacy in the installer.** A new option “Check for new versions on GitHub at startup” and a short note: Teka collects no data and contacts only GitHub without your action. Full text — [PRIVACY.md](PRIVACY.md).
-- **Preparing for code signing.** A “Code signing policy” section in the README, product name `Teka` in the exe properties, a SignPath signing step in the build (works once the application is approved) — then Windows will stop warning about an unknown publisher.
-- **DirectX 12 (trial).** The environment variable `TEKA_RENDERER=dx12` draws the window with DirectX 12 instead of OpenGL (no resize ghosting with some NVIDIA settings); OpenGL stays the default for now.
+- **Privacy in the installer.** A new option “Check for new versions on GitHub at startup” and a short note: RustCommander collects no data and contacts only GitHub without your action. Full text — [PRIVACY.md](PRIVACY.md).
+- **Preparing for code signing.** A “Code signing policy” section in the README, product name `RustCommander` in the exe properties, a SignPath signing step in the build (works once the application is approved) — then Windows will stop warning about an unknown publisher.
+- **DirectX 12 (trial).** The environment variable `RUSTCOMMANDER_RENDERER=dx12` draws the window with DirectX 12 instead of OpenGL (no resize ghosting with some NVIDIA settings); OpenGL stays the default for now.
 
 ### What's new in 0.44.3
-- **The Admin button no longer closes Teka.** The new copy with administrator rights sometimes saw the old one that had not closed yet and quit, so the program disappeared altogether. Now the new copy waits for the old one to exit. While the Windows confirmation (UAC) is open, Teka no longer freezes, and the UAC window appears on top of it; declining shows “Restart cancelled” in the status bar.
+- **The Admin button no longer closes RustCommander.** The new copy with administrator rights sometimes saw the old one that had not closed yet and quit, so the program disappeared altogether. Now the new copy waits for the old one to exit. While the Windows confirmation (UAC) is open, RustCommander no longer freezes, and the UAC window appears on top of it; declining shows “Restart cancelled” in the status bar.
 - **Documents without a white flash.** Markdown, PDF and other documents in the built-in viewer no longer show a white rectangle while the Windows preview handler prepares the content: the background is in the theme colour right away.
 - **.cmd/.bat scripts run.** Double-click (Enter) on .cmd, .bat, .reg, .vbs, .wsf runs the file again, as in Windows, instead of showing its text in the viewer; Shift+Enter views it. Cyrillic text in .cmd/.bat shows correctly in the viewer (console code page instead of garbled text).
-- **Autostart stays with the installed Teka.** Another copy of Teka (portable, on a USB drive) with autostart on in its own settings no longer rewrites the Windows autostart entry to itself — the path is updated only when there is no entry or its program was removed or moved.
+- **Autostart stays with the installed RustCommander.** Another copy of RustCommander (portable, on a USB drive) with autostart on in its own settings no longer rewrites the Windows autostart entry to itself — the path is updated only when there is no entry or its program was removed or moved.
 - **Double-click on a document opens the built-in viewer.** Now on by default (also for those who had it off); it can be turned off in Settings → Viewer → Documents.
 
 ### What's new in 0.44.2
@@ -402,7 +406,7 @@ Menu, button and setting names below are given as they appear in the English int
 - **Garbled names.** Folders named like “Р”РѕРєСѓРјРµРЅС‚Рё” (some programs write a Cyrillic name in the wrong encoding) are shown properly — “Документи”. Only the display changes: the name on disk stays the same, and renaming shows the real one.
 
 ### What's new in 0.44.1
-- **Restore and reset without a restart.** After restoring a backup or resetting to factory defaults, Teka no longer closes and starts again: the new settings (theme, language, tabs, second windows, labels, buttons, keys…) are applied at once in the same window. Open photo viewers and running operations are not interrupted, and the window no longer flickers.
+- **Restore and reset without a restart.** After restoring a backup or resetting to factory defaults, RustCommander no longer closes and starts again: the new settings (theme, language, tabs, second windows, labels, buttons, keys…) are applied at once in the same window. Open photo viewers and running operations are not interrupted, and the window no longer flickers.
 - **Clipboard in text fields.** Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+A now work in all fields: while renaming, in the path bar, search, dialogs and settings (before, text could not be copied out of or pasted into a field).
 - **Text field context menu.** Right-click in the field that has the cursor (for example while renaming or editing the path): Undo, Cut, Copy (with no selection — the whole field), Paste, Delete, Select all and Change case ▸: ALL UPPER-CASE, all lower-case, capitalize first word, Capitalize All Words, upper- or lower-case extension. The case changes in the selection or, if nothing is selected, in the whole text; the clipboard is left untouched.
 
@@ -410,28 +414,28 @@ Menu, button and setting names below are given as they appear in the English int
 - **The Settings backups window** (Settings → Settings backups…, or a button on the Reset and backup page) with four sections:
   - **Save** — your own backup name, a description and what to save: tabs and windows; labels, status icons and collections; filters, search and sync tasks; buttons, toolbars, menus and keys; servers and cloud storage; other settings (theme, folder formats, behavior).
   - **Restore** — the backups in the folder with dates, descriptions and automatic backups marked; restore only the chosen parts (the rest stays as is) or replace everything; “Other file…” for a backup from anywhere. The current settings are backed up before restoring.
-  - **To USB drive** — portable Teka on a USB stick, memory card or USB disk (including USB disks that Windows shows as ordinary drives) or in any folder: `Teka\Teka.exe` with its settings next to it. Take only part of the settings or none (a clean Teka). Autostart, background mode, Explorer replacement and the window size belong to this PC and are not carried over.
+  - **To USB drive** — portable RustCommander on a USB stick, memory card or USB disk (including USB disks that Windows shows as ordinary drives) or in any folder: `RustCommander\RustCommander.exe` with its settings next to it. Take only part of the settings or none (a clean RustCommander). Autostart, background mode, Explorer replacement and the window size belong to this PC and are not carried over.
   - **Reset** — to factory defaults, choosing what to keep (tabs, labels, filters, buttons and servers by default). The current settings are backed up first, so a reset can be undone.
 - **Your own backup folder** — e.g. on another drive or in a cloud folder, so backups survive reinstalling Windows. Automatic backups go there too.
 
 ### What's new in 0.43
-- **Automatic settings backups.** Once a day at startup and every time before an update, Teka saves a copy of its settings (tabs, folder formats, labels, collections, filters, custom buttons and toolbars). It keeps the chosen number of the latest automatic backups (10 by default) and sends older ones to the Recycle Bin; manual backups are never removed. Settings → Interface → Reset and backup.
-- **“Save as…”** saves a settings backup anywhere (a USB stick, a cloud folder — to move Teka to another PC); **“Browse…”** picks a backup file to restore instead of typing its path.
+- **Automatic settings backups.** Once a day at startup and every time before an update, RustCommander saves a copy of its settings (tabs, folder formats, labels, collections, filters, custom buttons and toolbars). It keeps the chosen number of the latest automatic backups (10 by default) and sends older ones to the Recycle Bin; manual backups are never removed. Settings → Interface → Reset and backup.
+- **“Save as…”** saves a settings backup anywhere (a USB stick, a cloud folder — to move RustCommander to another PC); **“Browse…”** picks a backup file to restore instead of typing its path.
 - The backup folder is now called “Backups” in every language (the old Ukrainian-named folder is renamed automatically), so backups are no longer “lost” after switching the interface language.
-- If the settings file is damaged, Teka keeps it as “teka-broken-….json” instead of silently overwriting it with defaults.
-- **Property column names as in File Explorer:** when Teka's language matches the Windows language, names such as “Camera model”, “Duration”, “Contributing artists” come from Windows itself. Property names in filter conditions are now translated too.
-- Fixed: the Windows “Save as” and “Open” dialogs (exporting the list or the log, choosing a folder) could open **behind the Teka window** — now they always stay on top of it.
+- If the settings file is damaged, RustCommander keeps it as “rustcommander-broken-….json” instead of silently overwriting it with defaults.
+- **Property column names as in File Explorer:** when RustCommander's language matches the Windows language, names such as “Camera model”, “Duration”, “Contributing artists” come from Windows itself. Property names in filter conditions are now translated too.
+- Fixed: the Windows “Save as” and “Open” dialogs (exporting the list or the log, choosing a folder) could open **behind the RustCommander window** — now they always stay on top of it.
 - Fixed: drop-down lists in the search panel, the folder format dialog, batch rename, file splitting and the custom toolbar editor showed Ukrainian values in other languages.
 - README: animations of the two panes, search and the photo viewer.
 
 ### What's new in 0.42
-- **The interface in six languages:** English, Ukrainian, Polish, German, Spanish, French. Settings → Colors and fonts → Interface scale → Interface language: “Same as Windows” (the default, also after installation: the Windows display language if Teka has it, English otherwise) or any of the six. It switches right after Apply, without a restart. Menus, buttons, tooltips, dialogs, settings, status messages, columns, groups and size units are translated (English uses a decimal point, the other languages a decimal comma), with proper plural forms. Drive names, known folders and the Windows items of the context menu keep the language of Windows itself.
+- **The interface in six languages:** English, Ukrainian, Polish, German, Spanish, French. Settings → Colors and fonts → Interface scale → Interface language: “Same as Windows” (the default, also after installation: the Windows display language if RustCommander has it, English otherwise) or any of the six. It switches right after Apply, without a restart. Menus, buttons, tooltips, dialogs, settings, status messages, columns, groups and size units are translated (English uses a decimal point, the other languages a decimal comma), with proper plural forms. Drive names, known folders and the Windows items of the context menu keep the language of Windows itself.
 - Settings that remember menu items by name (hidden and reordered items, icons) are kept when the language changes.
 - **Built-in menu items on custom toolbars.** The custom toolbar editor (Settings → Toolbars → Custom toolbars and menus) has a “+ Menu item ▾” button: any item of the File, Edit, Servers, Tools and Settings menus (and their submenus) can be put on your own toolbar or menu. Clicking it does the same as the menu item, even if the item is hidden in the menu.
-- **Tabs survive a Windows restart.** The tabs of both panes are saved right after a change (entering a folder, a new or closed tab; at most once a second), not only when the window closes; before Windows shuts down or restarts, Teka writes the last changes.
-- **Folders and files from other programs open in the running Teka.** If a folder opened from outside (Explorer replacement, a shortcut, `Teka <path>`) is already open in a tab, Teka switches to that tab instead of opening a new one, and selects the file (re-reading the folder if the file is not in the list yet). Otherwise — a new tab in the active pane of the same window.
-- **“Show in folder” from browsers and other programs** (when Teka replaces File Explorer): Windows finds the Teka tab with that folder and asks it to select the file. If another file manager that also intercepts “Show in folder” runs on the PC, it may take these requests.
-- **Explorer replacement — three modes and a separate Win+E** (Settings → Launching and navigation → System): “Don't replace File Explorer”, “Replace for all folders and drives”, “Replace for all but the following folders” (listed folders and their subfolders open in File Explorer). Win+E is a separate checkbox; while Teka is running, Win+E always opens it, even where Windows 11 ignores the registry setting. Special Windows folders (Recycle Bin, Control Panel, Network) always open in File Explorer.
+- **Tabs survive a Windows restart.** The tabs of both panes are saved right after a change (entering a folder, a new or closed tab; at most once a second), not only when the window closes; before Windows shuts down or restarts, RustCommander writes the last changes.
+- **Folders and files from other programs open in the running RustCommander.** If a folder opened from outside (Explorer replacement, a shortcut, `RustCommander <path>`) is already open in a tab, RustCommander switches to that tab instead of opening a new one, and selects the file (re-reading the folder if the file is not in the list yet). Otherwise — a new tab in the active pane of the same window.
+- **“Show in folder” from browsers and other programs** (when RustCommander replaces File Explorer): Windows finds the RustCommander tab with that folder and asks it to select the file. If another file manager that also intercepts “Show in folder” runs on the PC, it may take these requests.
+- **Explorer replacement — three modes and a separate Win+E** (Settings → Launching and navigation → System): “Don't replace File Explorer”, “Replace for all folders and drives”, “Replace for all but the following folders” (listed folders and their subfolders open in File Explorer). Win+E is a separate checkbox; while RustCommander is running, Win+E always opens it, even where Windows 11 ignores the registry setting. Special Windows folders (Recycle Bin, Control Panel, Network) always open in File Explorer.
 - Fixed: with Explorer replacement on, double-clicking a **drive** opened the program's current folder instead of the drive root; “Show in folder” for a folder not open in any tab opened the folder but did not select the file.
 - **The split between the panes is remembered** between launches (separately for side by side and one above the other); double-clicking the splitter still splits in half.
 - **Column resizing works as expected:** a column edge changes only that column, and the columns to its right move with it (before, Name took all free space, so the Size edge shrank Name, and the Name edge resized the next column). Until you resize it, Name fills the free space; after any column is resized it keeps its width. Double-clicking the Name edge fits the longest name.
@@ -439,41 +443,41 @@ Menu, button and setting names below are given as they appear in the English int
 - The “Edit → Undo” item is now a separate entry from the “Cancel” buttons of dialogs; if you had hidden it in menu editing mode, it shows up again.
 
 ### What's new in 0.41
-- **Teka's own Properties window** (Alt+Enter, the Properties button, the menu) instead of the standard Windows dialog:
+- **RustCommander's own Properties window** (Alt+Enter, the Properties button, the menu) instead of the standard Windows dialog:
   - thumbnail, name (it can be changed right here — Enter renames), type, size and image dimensions;
   - buttons “Open”, “Open with…”, “Copy path”, “Show in folder”;
   - “General”: location (click — go to the file), size and size on disk in bytes, for a folder — the size of its content and the number of files and folders (computed in the background), the program that opens the file and “Change…”;
   - “Time”: created, modified, accessed;
   - “Attributes and security”: “Read-only”, “Hidden” (changed through the log, Ctrl+Z undoes), “Unblock” for files downloaded from the internet, computing SHA-256 (click the result to copy it);
   - “Windows properties…” opens the standard dialog (the Security, Details tabs and so on). For drives the Windows dialog opens right away, as before.
-- **Yes/No prompts in Teka's style** instead of gray Windows message boxes: “Move to Recycle Bin?” (if confirmation is on), “Delete from server?” (a red button — this cannot be undone) and the `@confirm` step in scripts. Enter — Yes, Esc — No. The `confirm()` function in Rhai scripts is still a Windows message box.
+- **Yes/No prompts in RustCommander's style** instead of gray Windows message boxes: “Move to Recycle Bin?” (if confirmation is on), “Delete from server?” (a red button — this cannot be undone) and the `@confirm` step in scripts. Enter — Yes, Esc — No. The `confirm()` function in Rhai scripts is still a Windows message box.
 - **Photo and document viewer — a new look.** One row at the top: the File, Edit and View menus (with the key next to each item) and buttons with colored icons — previous / next, zoom, actual size, fit, rotate, full screen, select, copy, crop, slideshow, rename, delete, show in folder. Rarer actions are in the menus: first / last file, flip, background color, file info, hex, always on top, slideshow interval, wallpaper. The photo fills the window, with a status bar at the bottom. The keys are the same.
 - **Several viewer windows.** Each opened file is shown in its own window, the previous one is not closed; if the file is already open, its window is shown.
 - **The window fits the photo.** The viewer window opens in the middle of the screen exactly the size of the photo — no bars at the top and bottom (a large photo is scaled down so the window fits on the screen). Zooming (Ctrl+wheel, “+” / “−”) resizes the window together with the photo from its center while it fits on the screen; beyond that the photo is scrolled by dragging. A maximized window keeps its size.
 - **No white flash.** The main window and the viewer windows appear already drawn: for the first frames the window is “cloaked” (Windows used to show it white until the program delivered its first frame).
-- **A faster context menu.** The first right-click after launch used to wait about a second, and the first click on each new file type another third of a second: Windows loads the menu extensions of other programs. Now Teka loads them in advance in the background — after launch and for the file types of a folder that was just opened.
+- **A faster context menu.** The first right-click after launch used to wait about a second, and the first click on each new file type another third of a second: Windows loads the menu extensions of other programs. Now RustCommander loads them in advance in the background — after launch and for the file types of a folder that was just opened.
 - **The prompt before the Recycle Bin is on by default** (Settings → Launching and navigation → Ask before moving to the Recycle Bin); for a single file the prompt shows its name.
 
 ### What's new in 0.40
-- **Installing and uninstalling.** There are now two variants of Teka:
-  - **`TekaSetup.exe`** — an installer with a window: the **installation folder** (by default `C:\Program Files\Teka`, “Browse…” for any other), a Start menu shortcut, a desktop shortcut, “keep Teka in the background” and “start with Windows”. For Program Files Windows asks for administrator permission; for an ordinary folder (for example `D:\Programs\Teka`) no permission is needed. The program shows up in Settings → Apps → Installed apps. Running a newer `TekaSetup.exe` again updates the installed Teka, the settings are kept.
-  - **Where the settings are.** If Teka is in Program Files, its settings and data (teka.json, the log, caches) are in `%APPDATA%\Teka`; in any other folder — next to the program, as in the portable version.
-  - **Background mode from the installer.** With this checkbox on, Teka stays by the clock on the taskbar: closing the window only hides it, clicking the icon shows it, and right-click → “Exit Teka” closes the program for good. Change it later in Settings → System → Background mode.
-  - **`Teka.exe`** — the portable version, as before: one file, settings next to it.
-  - **Uninstalling** — in Windows' Installed apps (or `Teka.exe --uninstall`). Teka asks whether to delete the settings too; it closes a running Teka, removes the shortcuts, the program entry, autostart and the Explorer replacement if they were on. Only Teka's own files are deleted from the installation folder — anything of yours there stays. For Program Files Windows asks for administrator permission once more.
-  - An installed Teka updates itself from the program the same way as the portable one (in Program Files — with an administrator prompt to replace the file). Which version is running is shown in Help → About.
-  - A portable Teka can also be installed without a separate file: `Teka.exe --install`.
+- **Installing and uninstalling.** There are now two variants of RustCommander:
+  - **`RustCommanderSetup.exe`** — an installer with a window: the **installation folder** (by default `C:\Program Files\RustCommander`, “Browse…” for any other), a Start menu shortcut, a desktop shortcut, “keep RustCommander in the background” and “start with Windows”. For Program Files Windows asks for administrator permission; for an ordinary folder (for example `D:\Programs\RustCommander`) no permission is needed. The program shows up in Settings → Apps → Installed apps. Running a newer `RustCommanderSetup.exe` again updates the installed RustCommander, the settings are kept.
+  - **Where the settings are.** If RustCommander is in Program Files, its settings and data (rustcommander.json, the log, caches) are in `%APPDATA%\RustCommander`; in any other folder — next to the program, as in the portable version.
+  - **Background mode from the installer.** With this checkbox on, RustCommander stays by the clock on the taskbar: closing the window only hides it, clicking the icon shows it, and right-click → “Exit RustCommander” closes the program for good. Change it later in Settings → System → Background mode.
+  - **`RustCommander.exe`** — the portable version, as before: one file, settings next to it.
+  - **Uninstalling** — in Windows' Installed apps (or `RustCommander.exe --uninstall`). RustCommander asks whether to delete the settings too; it closes a running RustCommander, removes the shortcuts, the program entry, autostart and the Explorer replacement if they were on. Only RustCommander's own files are deleted from the installation folder — anything of yours there stays. For Program Files Windows asks for administrator permission once more.
+  - An installed RustCommander updates itself from the program the same way as the portable one (in Program Files — with an administrator prompt to replace the file). Which version is running is shown in Help → About.
+  - A portable RustCommander can also be installed without a separate file: `RustCommander.exe --install`.
 
 ### What's new in 0.39.1
 - **Press feedback.** While a button is held down, the whole button is highlighted in the accent color; after release the highlight fades smoothly (≈0.45 s) — on the toolbar, in the path bar, menus, tabs and dialogs. It is turned off together with the other animations: Settings → Interface → Animations and layout.
 - Toolbar buttons are the same size and have no frame at rest: the frame appears only under the cursor and while the button's menu is open.
 
 ### What's new in 0.39
-- **Updates from GitHub.** At launch Teka checks whether there is a newer release. If there is, it shows a window with the version number, size and list of changes:
-  - “Update and restart” — downloads the new `Teka.exe`, checks its size and SHA-256 checksum, replaces the program and starts it again; tabs and settings are kept;
+- **Updates from GitHub.** At launch RustCommander checks whether there is a newer release. If there is, it shows a window with the version number, size and list of changes:
+  - “Update and restart” — downloads the new `RustCommander.exe`, checks its size and SHA-256 checksum, replaces the program and starts it again; tabs and settings are kept;
   - “Later” — reminds you at the next launch;
   - “Skip this version” — will not remind you about this version again.
-  - By hand: Help → Check for updates. Turn off the check at launch: Settings → Launching and navigation → Home, launch, tabs → “Check for a new version of Teka”.
+  - By hand: Help → Check for updates. Turn off the check at launch: Settings → Launching and navigation → Home, launch, tabs → “Check for a new version of RustCommander”.
 - **Toolbar icons** come from the same Lucide set as the rest of the program, colored by the meaning of the action (delete — red, folders and archives — yellow, and so on).
 - **Toolbar buttons show what can be done right now**: while nothing is selected, Copy, Move, Rename, Delete, Archive and Properties are dimmed; as soon as a file, folder or drive is selected, they light up. “New folder” is active only where a folder can be created (not in This PC, search results or an archive), “Slideshow” — only when the folder has images. A click on empty space in the list clears the selection completely (before, the “current” item stayed an invisible target for Del and F2).
 - The icons of the Help menu match the rest.
@@ -491,9 +495,9 @@ Menu, button and setting names below are given as they appear in the English int
 - **A built-in file index for instant search** (like the Everything program, but with no third-party software). Turn it on in Settings → Launching and navigation → File index for search; **off by default** — then search works as before, by walking folders, and no index file is created.
   - Once on, the index walks the chosen drives in the background once and remembers the names of all files and folders. After that, searching by name or extension (the Ctrl+F search panel and the quick search in the menu bar) takes names from the index — the result appears at once, and the status bar shows “0 folders scanned”.
   - What to index: all local drives (the default), selected drives or selected folders (including network ones).
-  - The index is stored in `teka-index.dat` next to Teka.exe: after a restart, search is instant right away, while the drives are walked again in the background (this can be turned off).
-  - New, renamed and deleted files get into the index immediately while Teka runs (including in background mode).
-  - Teka itself checks size, date, text in files, exclusions and filters on the found files; a file that no longer exists does not get into the results. Search in archives and search without a name walk the folders. Folders that are not in the index (another drive, the index is still being built) are searched by walking.
+  - The index is stored in `rustcommander-index.dat` next to RustCommander.exe: after a restart, search is instant right away, while the drives are walked again in the background (this can be turned off).
+  - New, renamed and deleted files get into the index immediately while RustCommander runs (including in background mode).
+  - RustCommander itself checks size, date, text in files, exclusions and filters on the found files; a file that no longer exists does not get into the results. Search in archives and search without a name walk the folders. Folders that are not in the index (another drive, the index is still being built) are searched by walking.
   - The settings page shows the number of items, the walk time, the size of the index file and has a “Re-index now” button. The state of the index is shown under the search panel. Memory — about 60 MB per million files.
   - If “Indexed search (Everything)” is checked in the search panel, Everything is used, as before.
 - **One search field instead of a filter in every pane.** The Filter field was removed from the path bar — its job is done by the search field on the right of the menu bar (Ctrl+Shift+L):
@@ -521,13 +525,13 @@ Menu, button and setting names below are given as they appear in the English int
 - Path bar: the gray “trail” of a deeper folder no longer pushes the current location (This PC, a drive) off the edge.
 
 ### What's new in 0.37
-- **Cloud storage: Google Drive, OneDrive and Dropbox as folders.** Servers → Connect… → storage type → account name (for yourself, e.g. “personal”) → Connect. You sign in in the browser, on the service's own page: Teka never sees the password. You can have several accounts of one service.
+- **Cloud storage: Google Drive, OneDrive and Dropbox as folders.** Servers → Connect… → storage type → account name (for yourself, e.g. “personal”) → Connect. You sign in in the browser, on the service's own page: RustCommander never sees the password. You can have several accounts of one service.
 - Browsing, copying both ways (large files in chunks, an interrupted download resumes), renaming, new folder, deleting (to the service's trash), the address book and the Servers tree.
 - **A client ID is needed** for each service — the owner registers an application for free: Settings → Launching and navigation → Cloud storage (step-by-step instructions and links are there).
 - Google documents (Docs, Sheets, Slides) were only shown in the list; since 0.44.19 they can be downloaded as .docx, .xlsx and .pptx.
 
 ### What's new in 0.36
-- **WebDAV: any sign-in method** — Basic, Digest, NTLM and Kerberos (Windows/IIS servers, NAS, Nextcloud): Teka answers the server's request itself. The user name and password may contain non-Latin letters.
+- **WebDAV: any sign-in method** — Basic, Digest, NTLM and Kerberos (Windows/IIS servers, NAS, Nextcloud): RustCommander answers the server's request itself. The user name and password may contain non-Latin letters.
 - **WebDAV: large files** — uploading files over 4 GB.
 - **The Servers menu** (formerly FTP) and the Servers group in the folder tree: each saved server shows its type (FTP, SFTP, WebDAV, WebDAV HTTPS); the address book has a separate type column.
 - **A “Nextcloud” button** in the connection dialog (for WebDAV): turns on HTTPS and fills in the folder `/remote.php/dav/files/name`.
@@ -536,10 +540,10 @@ Menu, button and setting names below are given as they appear in the English int
 - **WebDAV folders**: Servers → Connect… (Ctrl+Q) → “WebDAV (HTTPS)” or “WebDAV (HTTP)”, or an address in the path bar `davs://user@server/folder` (`dav://` — without encryption). Suits Nextcloud/ownCloud (folder `/remote.php/dav/files/name`), NAS (Synology, QNAP), IIS and other WebDAV servers. Browsing, copying both ways, renaming, new folder, deleting, the address book; non-Latin names work; an interrupted download resumes where it stopped.
 - **Custom buttons in the tree and drive menus**: a button marked “Right-click” now also appears when you right-click a folder in the tree or a drive in This PC — and acts on that folder or drive (not on the pane's selection): for a program it is `{file}`/`{dir}`, for a script — `{item}`, for Rhai — `selected()` and `dir()`.
 - **Moving items into and out of submenus**: in “Customize menu items…” mode, ▼ next to the last item of a group before a submenu moves it to the beginning of the submenu (e.g. “Copy full paths” → “Copy other ▸”), ▲ next to the first item of a submenu moves it back. “Defaults” restores everything.
-- For development: GitHub Actions — after every push to main, tests, a build and (for a new version) a release with `Teka.exe` run automatically.
+- For development: GitHub Actions — after every push to main, tests, a build and (for a new version) a release with `RustCommander.exe` run automatically.
 
 ### What's new in 0.34
-- **Custom buttons in the context menu**: Settings → Toolbars → Custom buttons and scripts has a new “Right-click” checkbox — the button (a program, an @script or a Rhai script) appears when you right-click files or empty space in a folder, as a separate group above “More Teka ▸”. Like other items, it can be hidden or moved in File list → Context menu.
+- **Custom buttons in the context menu**: Settings → Toolbars → Custom buttons and scripts has a new “Right-click” checkbox — the button (a program, an @script or a Rhai script) appears when you right-click files or empty space in a folder, as a separate group above “More RustCommander ▸”. Like other items, it can be hidden or moved in File list → Context menu.
 - **Moving items between menus**: in “Customize menu items…” mode, ▲ next to the first item of a menu's first group moves it to the end of the previous menu (e.g. from Edit to File), ▼ next to the last one — to the beginning of the next menu. “Defaults” restores everything.
 - Internals: `app.rs` was split into four more files — this does not affect how the program works.
 
@@ -551,13 +555,13 @@ Menu, button and setting names below are given as they appear in the English int
 - Internals: the menu bar and the settings pages were moved to separate files — this does not affect how the program works.
 
 ### What's new in 0.32
-- **Your own context menu** — Settings → File list → Context menu: Teka's items for selected files, empty space, drives and the tree can be hidden (clear the checkbox) or reordered: drag by the handle on the left, or click and press “Up” or “Down” below the list (within a group between separators). Works both in the compact menu and inside “More Teka ▸”. “Show all items in the default order” restores everything.
+- **Your own context menu** — Settings → File list → Context menu: RustCommander's items for selected files, empty space, drives and the tree can be hidden (clear the checkbox) or reordered: drag by the handle on the left, or click and press “Up” or “Down” below the list (within a group between separators). Works both in the compact menu and inside “More RustCommander ▸”. “Show all items in the default order” restores everything.
 - **New Rhai events** (Settings → Toolbars → Events): “when the selection changed” (fires when the selection has not changed for 0.4 s — not on every arrow key) and “when a file operation finished” (copy, move, delete…; `event_data()` gives `title`, `ok`, `error`, `secs`). Examples: the total size of the selected files in the status bar; a message about long operations and errors.
 - Internals: the execution of actions was split by topic (navigation, view, files, tools) — this does not affect how the program works.
 
 ### What's new in 0.31
 - **Order of menu items**: in Settings → Customize menu items… mode, click an item — “Up” and “Down” at the bottom of the menu move it within its group (between separators), and the first or last one to the neighbouring group. “Defaults” in the menu bar shows all items and restores the default order.
-- **Events (Rhai scripts)** — Settings → Toolbars → Events: a script at Teka's launch and a script on entering a folder (for example, show the number of photos or turn on a filter in Downloads). `event()` tells which event fired.
+- **Events (Rhai scripts)** — Settings → Toolbars → Events: a script at RustCommander's launch and a script on entering a folder (for example, show the number of photos or turn on a filter in Downloads). `event()` tells which event fired.
 - **External decoders** — Settings → Viewer → External decoders: any program that can make a PNG from a file (ImageMagick, ffmpeg — a frame of a video, Inkscape) gives thumbnails and preview for its extensions. Ready-made samples are included.
 - Internals: the large `app.rs` file was split into several files by topic — this does not affect how the program works.
 
@@ -567,13 +571,13 @@ Menu, button and setting names below are given as they appear in the English int
 - **PSD/PSB and TGA**: thumbnails and preview of Photoshop files (the composite image with transparency) and TGA — without third-party codecs, also inside archives.
 
 ### What's new in 0.29
-- **Custom toolbars and menus** (Settings → Toolbars → Custom toolbars and menus): from any Teka commands and custom buttons. Placement — top, bottom, left, floating (a small window that can be dragged and collapsed) or a separate menu in the menu bar. There are ready-made sets (“Navigation”, “Selection”, “Quick actions”, “My commands”). Show or hide — Panes ▾ → Custom toolbars (or the cross on a floating one).
+- **Custom toolbars and menus** (Settings → Toolbars → Custom toolbars and menus): from any RustCommander commands and custom buttons. Placement — top, bottom, left, floating (a small window that can be dragged and collapsed) or a separate menu in the menu bar. There are ready-made sets (“Navigation”, “Selection”, “Quick actions”, “My commands”). Show or hide — Panes ▾ → Custom toolbars (or the cross on a floating one).
 - **Second windows are restored**: windows opened with Ctrl+N open again with the same tabs after a restart (turn off in Launching and navigation → Home, launch, tabs).
 - **Custom button scripts**: `@foreach` … `@next` — repeat for each selected item; `@selectwhere size > 1048576` — select by an expression; `@rename {=upper(stem)}.{=ext}` — rename; `{=expression}` in any line (the custom column language), `{item}`/`{item_name}`, `@if =folder`.
 
 ### What's new in 0.28
 - **Custom columns with expressions** (Settings → File list → Custom columns): the value of a column is computed by an expression, e.g. `round(size / 1024)`, `regex(name, "\d+")`, `days(modified)`, `if(folder, "folder", upper(ext))`. Variables: name, stem, extension, size, modified, created, accessed, folder, path, parent, type, label, status, attributes, depth, now. Functions: if, upper/lower, length, left/right/mid, contains, replace, regex/match/regex_replace, round, year/month/day, days, size_text and others (Ukrainian names work too). An expression error is shown right under the field; ready-made examples are included. Columns are added with right-click on a header → Columns ▸ Custom; they can be used for sorting and grouping.
-- **Several windows**: Ctrl+N or File → New window — another Teka window with the same folders but its own panes, tabs and tree. Settings, labels, collections, the log and copying are shared. Dialogs appear in the window you are working with. Close — with the cross or File → Close this window. The preview pane exists only in the main window.
+- **Several windows**: Ctrl+N or File → New window — another RustCommander window with the same folders but its own panes, tabs and tree. Settings, labels, collections, the log and copying are shared. Dialogs appear in the window you are working with. Close — with the cross or File → Close this window. The preview pane exists only in the main window.
 
 ### What's new in 0.27
 - **File types** (Settings → File list → File types): for extensions (`jpg; png`) — your own program on double-click (arguments `{path}` `{name}` `{dir}`) and your own lines in the hover tooltip (`{name}` `{ext}` `{size}` `{modified}` `{created}` `{type}` `{dir}` `{path}`).
@@ -581,19 +585,19 @@ Menu, button and setting names below are given as they appear in the English int
 - **Tab groups**: right-click a tab → Tab groups → “Save the pane's tabs as a group…”; later the group can be opened instead of the pane's tabs, added to them, opened in the other pane or deleted. Folders, formats, labels and colors of the tabs are saved.
 - **Printing the file list**: File → Print file list… or Ctrl+P. The columns of the current tab are printed (if several files are selected — only they); the page opens in the browser with the print dialog, which also offers “Save as PDF”.
 - **Resuming FTP/SFTP transfers**: files are transferred as “name.part” and renamed after the transfer is complete. If the connection breaks, just copy again — the transfer continues where it stopped (both to and from the server).
-- File → Exit in background mode now really closes Teka (closing the window still only hides it to the tray).
+- File → Exit in background mode now really closes RustCommander (closing the window still only hides it to the tray).
 
 ### What's new in 0.26
 - **First-run window**: Explorer replacement, starting with Windows, double-click on the desktop, the built-in photo viewer. Shown once; everything can be changed later in Settings → Launching and navigation → System.
-- **Background mode**: Teka's icon in the tray; click — show the window, right-click — “Open Teka” / “Exit Teka”. Closing the window only hides it, so the next opening is instant (tabs in place).
-- **Starting with Windows**: Teka starts hidden (only the tray icon). The entry is in the current user's autostart key; turning it off removes it.
-- **Double-click on empty space of the desktop** shows Teka (when it runs in the background). If another program on your PC has the same feature, turn it off in one of them.
-- Running `Teka.exe` again (from the Start menu, a shortcut) shows the running Teka instead of opening a second copy.
+- **Background mode**: RustCommander's icon in the tray; click — show the window, right-click — “Open RustCommander” / “Exit RustCommander”. Closing the window only hides it, so the next opening is instant (tabs in place).
+- **Starting with Windows**: RustCommander starts hidden (only the tray icon). The entry is in the current user's autostart key; turning it off removes it.
+- **Double-click on empty space of the desktop** shows RustCommander (when it runs in the background). If another program on your PC has the same feature, turn it off in one of them.
+- Running `RustCommander.exe` again (from the Start menu, a shortcut) shows the running RustCommander instead of opening a second copy.
 
 ### What's new in 0.25
 - **Status icons** (Tools → Status icon, or right-click): flag, important, done, question, in progress, rejected — separate from color labels (a file can have both a label and an icon). The Status column (header → Columns → General), sorting and grouping by it, the “Status icon” condition in filters and advanced search.
 - **The bottom utility panel**: the Search, Log and (optionally) Synchronization tabs. Ctrl+F — search, Ctrl+Shift+J — log.
-- **Operation log**: time, duration, result, details (from where, to where, which files — in the tooltip), the Undo button, a filter and “Errors only”, “Export to CSV…”. All operations of all time are written to `teka-journal.csv` next to the program (“Full log” opens it in Excel).
+- **Operation log**: time, duration, result, details (from where, to where, which files — in the tooltip), the Undo button, a filter and “Errors only”, “Export to CSV…”. All operations of all time are written to `rustcommander-journal.csv` next to the program (“Full log” opens it in Excel).
 - **Synchronization in the bottom panel**: the “To bottom panel” button in the synchronization window (and “Separate window” back).
 - **Photo viewer — selection and cropping**: “Select” (C) or Shift+drag; “Copy” (Ctrl+C) — the selection or the whole photo to the clipboard, with rotation and flipping; “Crop and save” (Ctrl+S) — a new file “name (cropped)” next to the original. Esc clears the selection.
 - **Hex view of any file**: “Hex” or Ctrl+H in the viewer; binary files without another preview open in hex right away (Shift+Enter on any file). Large files are read in parts.
@@ -616,7 +620,7 @@ Menu, button and setting names below are given as they appear in the English int
 - **Duplicates in archives**: the “In archives” checkbox in the duplicate finder — files inside ZIP, 7z, RAR… are compared with the rest (they can be shown, but not deleted from there). MD5 hashes are now remembered between launches.
 
 ### What's new in 0.22
-- **Compact context menu**: only a few Teka items at the top (for a folder — “Open in new tab”, “Copy names”, “Copy full paths”, “Label ▸”), everything else — in the **“More Teka ▸”** submenu. The full menu — Settings → File list → Display.
+- **Compact context menu**: only a few RustCommander items at the top (for a folder — “Open in new tab”, “Copy names”, “Copy full paths”, “Label ▸”), everything else — in the **“More RustCommander ▸”** submenu. The full menu — Settings → File list → Display.
 - **Synchronization**: “Ignore a 1-hour difference” (daylight saving time, FAT USB sticks), “Ignore seconds”, “Delete extra files first” (in Mirror — when space is short), **saved tasks** (name → “Save task”; open — Tools → Synchronization tasks).
 - **Duplicates by MD5** with a choice of precision (the whole file / the first 100, 10, 1 MB); hashes are remembered — a repeated search is faster.
 - **Labels are also stored in the file itself** (an NTFS stream) — they are not lost if the file is renamed or moved in File Explorer; the file's modification time does not change. Turn off — Settings → File list → Labels.
@@ -666,7 +670,7 @@ Menu, button and setting names below are given as they appear in the English int
 - **Column width is changed only in the header**: point at the border between column names (the ↔ cursor) and drag. There are no more lines across the whole table.
 - **The header menu** (right-click anywhere in the header): quick checkboxes “Size, Type, Attributes, Modified, Created, Description”; **Columns ▸** by category — Name and path, Date and time, Size and count, General, Checksums, Documents, Video, Music, Image dimensions, Photo metadata, Programs; **Sort by ▸** (● — the current one, “Reverse order”); **Group by ▸** (ascending / descending / by number of items, “Expand/Collapse all groups”); **Folder format…**
 - **New columns**: name without extension, full path, date accessed; Windows properties — dimensions, width, height, color depth and resolution of images, date taken, camera, aperture, exposure, ISO, focal length; duration and parameters of videos; artist, album, genre, year, bitrate of music; authors, subject, pages, words of documents; version, product and description of programs; description, owner, rating, tags. **Checksums** CRC32, MD5, SHA-1, SHA-256. Values appear in the background; any column can be sorted (empty ones at the end).
-- **A tab's format is remembered**: the added columns, widths, sorting and grouping of each tab are kept after Teka is closed and in layouts. A format saved “for the folder” takes precedence.
+- **A tab's format is remembered**: the added columns, widths, sorting and grouping of each tab are kept after RustCommander is closed and in layouts. A format saved “for the folder” takes precedence.
 - **Folder format…** — view, sorting, grouping, columns in the desired order, exact widths, “+ Add column ▾”, “Default widths”. To make the format apply to the folder always — Folder ▾ → Save format for this folder.
 
 ### What's new in 0.14
@@ -680,7 +684,7 @@ Menu, button and setting names below are given as they appear in the English int
 
 ### What's new in 0.13
 - **Renaming with a slow double-click**: click an already selected file or folder, pause — and the name becomes an edit field (as in File Explorer).
-- **A viewer for any format**: Shift+Enter (or right-click → “View in Teka”) opens the file in the built-in viewer. PDF, Word, Excel, PowerPoint, Markdown (through PowerToys) — with Windows preview handlers; text and code — with line numbers; Markdown without PowerToys — with its own renderer. ←/→ — neighboring files of the folder. To make a double-click on a document open the viewer too — Settings → Launching and navigation.
+- **A viewer for any format**: Shift+Enter (or right-click → “View in RustCommander”) opens the file in the built-in viewer. PDF, Word, Excel, PowerPoint, Markdown (through PowerToys) — with Windows preview handlers; text and code — with line numbers; Markdown without PowerToys — with its own renderer. ←/→ — neighboring files of the folder. To make a double-click on a document open the viewer too — Settings → Launching and navigation.
 - **F6** — one / two panes, **Ctrl+F6** — panes one above the other or side by side.
 - **Hover tooltips** on files: type, size, dates, attributes, a thumbnail for photos (can be turned off in the settings).
 - **Dragging** files onto a folder in the tree or onto a tab — copies them there (with Shift — moves).
@@ -714,7 +718,7 @@ Menu, button and setting names below are given as they appear in the English int
 
 ### The Servers menu (FTP before 0.36)
 - **Servers → Connect…** (Ctrl+Q): FTP, SFTP or WebDAV (HTTPS/HTTP), server, port, user, password, folder; checkboxes “save password” and “add to address book”; for WebDAV — the “Nextcloud” button.
-- **Cloud storage** (0.37) — in the same window: Google Drive, OneDrive, Dropbox. Instead of a server — an account name; the address looks like `onedrive://personal/Documents` (it can also be typed in the path bar). On first opening Teka offers “Sign in with the browser”; the sign-in key is stored encrypted (DPAPI) in `teka-cloud.dat` next to the exe, so next time no sign-in is needed. Removing an account from the address book signs out of it.
+- **Cloud storage** (0.37) — in the same window: Google Drive, OneDrive, Dropbox. Instead of a server — an account name; the address looks like `onedrive://personal/Documents` (it can also be typed in the path bar). On first opening RustCommander offers “Sign in with the browser”; the sign-in key is stored encrypted (DPAPI) in `rustcommander-cloud.dat` next to the exe, so next time no sign-in is needed. Removing an account from the address book signs out of it.
 - **Servers → Address book…** (Ctrl+Shift+Q): saved servers (without passwords) with their type — open, rename, remove; they are also in the folder tree in the Servers group.
 
 ### Path bar
@@ -726,7 +730,7 @@ Menu, button and setting names below are given as they appear in the English int
 
 ### Archives (ZIP, 7z, RAR, TAR, GZ, ISO, CAB…)
 - **Enter / double-click on an archive** opens it as a folder (read-only); the path bar shows the archive and the folders inside, Up leaves the archive.
-- Teka reads ZIP by itself; the other formats — through `7z.exe` from **7-Zip or NanaZip** (found automatically, including NanaZip from the Microsoft Store). Password-protected archives are not opened — use 7-Zip for them.
+- RustCommander reads ZIP by itself; the other formats — through `7z.exe` from **7-Zip or NanaZip** (found automatically, including NanaZip from the Microsoft Store). Password-protected archives are not opened — use 7-Zip for them.
 - A file from an archive opens with a double-click (it is extracted temporarily).
 - **Extract**: copying from an archive to the other pane (button, menu or dragging), “Extract here (to a folder named after the archive)”, “Extract the whole archive to the other pane”. Protection from malicious “../” paths in archives.
 - **Compress to archive…** (right-click or the Archive button) — from the selected files and folders; a name ending in **.7z** creates a 7z archive.
@@ -738,11 +742,11 @@ Menu, button and setting names below are given as they appear in the English int
 
 ### FTP, SFTP and WebDAV
 - Type an address **`ftp://server/folder`** or `ftp://user@server:port/folder` in the path bar (Ctrl+L) — the server opens as a folder (the listing loads in the background).
-- If a password is needed, Teka asks for it; the “Save in Windows Credential Manager” checkbox remembers it securely (passwords are never written to `teka.json`). You can also use `ftp://user:password@server` right away.
+- If a password is needed, RustCommander asks for it; the “Save in Windows Credential Manager” checkbox remembers it securely (passwords are never written to `rustcommander.json`). You can also use `ftp://user:password@server` right away.
 - **Copy to the other pane** from FTP — download to disk; from disk to a pane with FTP — upload (folders together with their content). Also: rename (F2), new folder (F7), delete from the server (Del, with confirmation — permanently). A file opens with a double-click (downloaded to a temporary folder).
 - Address book — **Favorites**: add an FTP folder to favorites and it opens with one click.
 - **SFTP**: the address `sftp://user@server/folder` (without a name — your Windows user name, port 22). The same actions as for FTP; non-Latin names work.
-  - The first connection to a server shows the **key fingerprint** (SHA256) — trust it only if it matches the one your administrator gave you. The key is stored in `known_hosts` next to Teka.exe; if the server's key changes, Teka refuses to connect (protection against spoofing).
+  - The first connection to a server shows the **key fingerprint** (SHA256) — trust it only if it matches the one your administrator gave you. The key is stored in `known_hosts` next to RustCommander.exe; if the server's key changes, RustCommander refuses to connect (protection against spoofing).
   - Sign-in: first the SSH agent (the Windows OpenSSH agent or Pageant), otherwise a password.
   - Limitation: servers with only ed25519 keys and no RSA/ECDSA are not supported (a limitation of the Windows cryptography used by libssh2).
 - **WebDAV** (0.35): the address `davs://user@server/folder` (HTTPS, port 443) or `dav://…` (HTTP, port 80); without a name — no sign-in. The same actions as for FTP; non-Latin names work.
@@ -756,14 +760,14 @@ What is on which page — [GUIDE.en.md](GUIDE.en.md#settings-what-is-on-which-pa
 - **Look**: theme — dark, light or same as Windows; accent color (ready-made or your own); interface language.
 - **Toolbar**: which buttons to show and in what order.
 - **Custom buttons**: your own commands on the toolbar — a program and arguments with the placeholders `{path}` (selected files), `{name}`, `{dir}`; examples are included (Notepad, PowerShell here, a script). Each button can get a **key**.
-  - **Script**: if “Program” starts with `@`, these are Teka commands, one per line:
+  - **Script**: if “Program” starts with `@`, these are RustCommander commands, one per line:
     `@go D:\Photos` (go to) · `@newtab [path]` · `@pane left|right|other` · `@select *.jpg; *.png` / `@deselect …` / `@selectall` / `@clear` · `@copyto {other}` / `@moveto path` · `@filter *.txt` · `@run program arguments` · `@status text` · and any command from the Keys page (`@refresh`, `@new_folder`, `@swap`…). Placeholders: `{dir}`, `{other}` (the other pane's folder), `{name}`, `{path}`. Rhai scripts start with `#rhai` (see 0.30).
 - **Keys**: all main commands — click a combination and press a new one; “✕” — no key, “↺” — the default, “All defaults”. Conflicts are highlighted in red. The arrows, Enter, Del, Tab, Esc and Shift+F10 cannot be reassigned.
 - **System**:
-  - the global key **Ctrl+Alt+E** — show Teka from any program;
-  - **Explorer replacement** — folders and drives (double-click on the desktop, in Start and so on) and Win+E open in Teka. Only the current user's HKCU is changed; turning it off restores everything;
+  - the global key **Ctrl+Alt+E** — show RustCommander from any program;
+  - **Explorer replacement** — folders and drives (double-click on the desktop, in Start and so on) and Win+E open in RustCommander. Only the current user's HKCU is changed; turning it off restores everything;
   - **restart as administrator** — for protected folders.
-- Teka runs as a single instance: running `Teka.exe <path>` (including from File Explorer with the replacement on) opens the path in the already open window.
+- RustCommander runs as a single instance: running `RustCommander.exe <path>` (including from File Explorer with the replacement on) opens the path in the already open window.
 
 ### Layouts (View → Layouts)
 - “Save current as…” — remember the tabs of both panes, two panes, the tree and the preview pane; open them later with one command.
@@ -781,7 +785,7 @@ What is on which page — [GUIDE.en.md](GUIDE.en.md#settings-what-is-on-which-pa
 - **Dragging** between panes or onto a folder (Shift — move); dragging files from File Explorer.
 - **Clipboard** compatible with File Explorer (Ctrl+C / Ctrl+X / Ctrl+V).
 - Delete to the Recycle Bin (Del) or permanently (Shift+Del).
-- Copying and moving use Teka's own engine with progress, pause and a replace dialog, in the background — the window does not freeze.
+- Copying and moving use RustCommander's own engine with progress, pause and a replace dialog, in the background — the window does not freeze.
 - **Renaming right in the list** (F2, the name without the extension is selected; Enter — save, Esc — cancel).
 - **Batch rename** (F2 on several files or Shift+F2): a template with macros `[N]` name, `[E]` extension, `[O]` full name, `[C]` counter, `[D]` date, `[T]` time, `[P]` folder; find/replace (including regular expressions with `$1`); case; a “before → after” preview with a conflict check; swapping names between files is done safely. **Ctrl+Z** undoes the last rename.
 - New folder (F7), Properties (Alt+Enter), “Open with…”, a terminal in the current folder, copying the path.
@@ -790,7 +794,7 @@ What is on which page — [GUIDE.en.md](GUIDE.en.md#settings-what-is-on-which-pa
 Enter — open · Backspace / Alt+↑ — up · Alt+←/→ — back/forward · Tab — the other pane ·
 Ctrl+T / Ctrl+W / Ctrl+Tab — tabs · Ctrl+N — new window · Ctrl+C/X/V — clipboard · F2 — rename · F5 — refresh ·
 F7 / Ctrl+Shift+N — new folder · F3 — preview · Shift+F2 — batch rename · Ctrl+Z — undo ·
-+ / − — select / deselect by pattern · Ctrl+1…4 — details / thumbnails / list / tiles · Ctrl+F — search panel · Ctrl+Shift+S — synchronize folders · Ctrl+Shift+D — duplicates · Ctrl+Shift+E — flat view · Ctrl+Shift+J — log · → / ← — expand / collapse a folder · Shift+F10 — context menu from the keyboard · Ctrl+, — settings · Ctrl+Alt+E — show Teka (if enabled) · Del / Shift+Del — delete · Alt+Enter — properties · Ctrl+A — select all ·
++ / − — select / deselect by pattern · Ctrl+1…4 — details / thumbnails / list / tiles · Ctrl+F — search panel · Ctrl+Shift+S — synchronize folders · Ctrl+Shift+D — duplicates · Ctrl+Shift+E — flat view · Ctrl+Shift+J — log · → / ← — expand / collapse a folder · Shift+F10 — context menu from the keyboard · Ctrl+, — settings · Ctrl+Alt+E — show RustCommander (if enabled) · Del / Shift+Del — delete · Alt+Enter — properties · Ctrl+A — select all ·
 Ctrl+L — path · Ctrl+Shift+L — filter and search in the folder (the field in the menu bar) · Ctrl+H — hidden files · Esc — clear the selection / the filter.
 The full list (including your changes) is in the program: Help → Keyboard shortcuts. Change them in Settings → Keys.
 
@@ -799,18 +803,18 @@ The full list (including your changes) is in the program: Help → Keyboard shor
 - **2026-12-10 — 0.44.10.** Autostart via a scheduled task at sign-in; updates clean up old `.old*` files.
 - **2026-12-10 — 0.44.9.** Scrollable tab strip with a “»” button (click scrolls, hold lists all tabs).
 - **2026-12-10 — 0.44.8.** Single-instance pipe with an answer (survives a hung process), folders from outside open in the last used window, `--quit` on the command line, rubber-band selection, dragging files out to the desktop and other windows, drag image, new “File already exists” window, per-type choice between the viewer and Windows programs.
-- **2026-12-10 — 0.44.7.** Single-instance pipe reachable from a normal start when Teka runs as administrator.
+- **2026-12-10 — 0.44.7.** Single-instance pipe reachable from a normal start when RustCommander runs as administrator.
 - **2026-12-10 — 0.44.6.** Trial DirectX 12 removed — OpenGL only.
 - **2026-12-10 — 0.44.5.** Group headers as a band, icons in the tree header, Cyrillic names on FTP, full address in the Server field.
 - **2026-12-10 — 0.44.4.** Updates without freezing or a leftover process, privacy option in the installer, code signing preparation, trial DirectX 12, local crash log, collapse the whole tree.
 - **2026-12-10 — 0.44.3.** Admin restart without disappearing or freezing; theme-coloured background under the preview handler; the built-in document viewer is on by default; another copy no longer takes over autostart.
 - **2026-12-09 — 0.44.2.** More compact path bar with free space at the right and without “This PC” at the start; OneDrive icon from the registry; garbled names shown properly.
 - **2026-12-09 — 0.44.1.** Restoring a backup and resetting are applied without restarting the program; clipboard and a context menu in text fields.
-- **2026-12-09 — 0.44.** The Settings backups window: saving and restoring parts of the settings, a list of backups with descriptions, portable Teka on a USB drive, a reset that keeps what you choose; your own backup folder.
-- **2026-12-09 — 0.43.** Automatic settings backups (daily and before updates), “Save as…” and “Browse…” for backups, a fixed “Backups” folder, keeping a damaged teka.json; property column names from Windows; Windows dialogs on top of the window; translated drop-down lists; animations in the README.
+- **2026-12-09 — 0.44.** The Settings backups window: saving and restoring parts of the settings, a list of backups with descriptions, portable RustCommander on a USB drive, a reset that keeps what you choose; your own backup folder.
+- **2026-12-09 — 0.43.** Automatic settings backups (daily and before updates), “Save as…” and “Browse…” for backups, a fixed “Backups” folder, keeping a damaged rustcommander.json; property column names from Windows; Windows dialogs on top of the window; translated drop-down lists; animations in the README.
 - **2026-12-09 — 0.42.** Interface languages: English, Polish, German, Spanish, French; by default the Windows language (English if there is no translation); built-in menu items on custom toolbars; the pane split is remembered; Explorer replacement modes and Win+E; “Show in folder”; column resizing that affects only one column; system folder names in the Windows language.
-- **2026-12-09 — 0.41.** Teka's own Properties window, Yes/No prompts in Teka's style, a new viewer look and several viewer windows, no white flash, a faster context menu.
-- **2026-12-09 — 0.40.** The `TekaSetup.exe` installer with a choice of folder (Program Files by default), shortcuts and background mode; uninstalling through Installed apps.
+- **2026-12-09 — 0.41.** RustCommander's own Properties window, Yes/No prompts in RustCommander's style, a new viewer look and several viewer windows, no white flash, a faster context menu.
+- **2026-12-09 — 0.40.** The `RustCommanderSetup.exe` installer with a choice of folder (Program Files by default), shortcuts and background mode; uninstalling through Installed apps.
 - **2026-12-09 — 0.39.1.** Highlight of a pressed button.
 - **2026-12-09 — 0.39.** Updates from GitHub Releases (check at launch and by hand, download, replacing the exe, restart); Lucide toolbar icons.
 - **2026-12-08 — 0.38.1.** No overlapping in the menu bar and favorites bar of a narrow window; proportional split of the panes; system icons of special folders.

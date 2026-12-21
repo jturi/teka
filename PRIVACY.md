@@ -4,28 +4,28 @@
 
 ## English
 
-Teka is a file manager that runs on your computer. It has **no telemetry, no analytics, no advertising and no accounts of its own**. It does not collect, store or send any information about you, your computer or your files to the project or to anyone else.
+RustCommander is a file manager that runs on your computer. It has **no telemetry, no analytics, no advertising and no accounts of its own**. It does not collect, store or send any information about you, your computer or your files to the project or to anyone else.
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The network connections Teka makes:
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The network connections RustCommander makes:
 
-- **Check for a new version** (on by default; can be turned off in the installer and in *Settings → Startup and navigation → Home, startup, tabs*). At startup Teka requests the description of the latest release from GitHub (`api.github.com`, `github.com`). The request contains nothing about you or your files; GitHub, like any web server, sees your IP address — see the [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The new version is downloaded only when you click *Update*.
-- **Servers you connect yourself** — FTP, SFTP, WebDAV: Teka connects only to the addresses you enter and sends them the login and files you choose. Passwords are not saved.
-- **Cloud storage you connect yourself** — Google Drive, OneDrive, Dropbox: sign-in goes through the provider's own page (OAuth); Teka talks only to that provider's API, with the client ID you entered in the settings. The access key is kept only in memory; the refresh key is stored on your computer encrypted with Windows (DPAPI) in `teka-cloud.dat`. The privacy policy of that provider applies.
-- **Windows features** that Teka uses (thumbnails, preview handlers, the Windows context menu, shell extensions of other programs) run inside Teka and follow the policies of their own authors.
+- **Check for a new version** (on by default; can be turned off in the installer and in *Settings → Startup and navigation → Home, startup, tabs*). At startup RustCommander requests the description of the latest release from GitHub (`api.github.com`, `github.com`). The request contains nothing about you or your files; GitHub, like any web server, sees your IP address — see the [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The new version is downloaded only when you click *Update*.
+- **Servers you connect yourself** — FTP, SFTP, WebDAV: RustCommander connects only to the addresses you enter and sends them the login and files you choose. Passwords are not saved.
+- **Cloud storage you connect yourself** — Google Drive, OneDrive, Dropbox: sign-in goes through the provider's own page (OAuth); RustCommander talks only to that provider's API, with the client ID you entered in the settings. The access key is kept only in memory; the refresh key is stored on your computer encrypted with Windows (DPAPI) in `rustcommander-cloud.dat`. The privacy policy of that provider applies.
+- **Windows features** that RustCommander uses (thumbnails, preview handlers, the Windows context menu, shell extensions of other programs) run inside RustCommander and follow the policies of their own authors.
 
-Everything else — settings (`teka.json`), labels, the operation log (`teka-journal.csv`), the crash log (`teka-crash.log`; you can copy it into a GitHub issue yourself), caches and backups — is stored only on your computer, next to `Teka.exe` or in `%APPDATA%\Teka` for an installed copy. Uninstalling Teka can remove these files.
+Everything else — settings (`rustcommander.json`), labels, the operation log (`rustcommander-journal.csv`), the crash log (`rustcommander-crash.log`; you can copy it into a GitHub issue yourself), caches and backups — is stored only on your computer, next to `RustCommander.exe` or in `%APPDATA%\RustCommander` for an installed copy. Uninstalling RustCommander can remove these files.
 
-Questions: [GitHub issues](https://github.com/BaeronGreg/teka/issues).
+Questions: [GitHub issues](https://github.com/jturi/rustcommander/issues).
 
 ## Українською
 
-«Тека» — файловий менеджер, що працює на вашому комп'ютері. У ній **немає телеметрії, аналітики, реклами чи власних облікових записів**. Вона не збирає, не зберігає й не надсилає жодних даних про вас, ваш комп'ютер чи ваші файли ні проєкту, ні комусь іншому.
+«RustCommander» — файловий менеджер, що працює на вашому комп'ютері. У ній **немає телеметрії, аналітики, реклами чи власних облікових записів**. Вона не збирає, не зберігає й не надсилає жодних даних про вас, ваш комп'ютер чи ваші файли ні проєкту, ні комусь іншому.
 
-Мережеві з'єднання «Теки»:
+Мережеві з'єднання «RustCommander»:
 
-- **Перевірка нової версії** (типово ввімкнено; вимикається в установнику й у «Налаштування → Запуск і навігація → Додому, запуск, вкладки»). Під час запуску «Тека» запитує в GitHub (`api.github.com`, `github.com`) опис останнього релізу. У запиті немає нічого про вас чи ваші файли; GitHub, як будь-який вебсервер, бачить вашу IP-адресу. Нова версія завантажується лише після натискання «Оновити».
+- **Перевірка нової версії** (типово ввімкнено; вимикається в установнику й у «Налаштування → Запуск і навігація → Додому, запуск, вкладки»). Під час запуску «RustCommander» запитує в GitHub (`api.github.com`, `github.com`) опис останнього релізу. У запиті немає нічого про вас чи ваші файли; GitHub, як будь-який вебсервер, бачить вашу IP-адресу. Нова версія завантажується лише після натискання «Оновити».
 - **Сервери, які ви підключаєте самі** — FTP, SFTP, WebDAV: лише адреси, які ви ввели, і лише файли, які ви вибрали. Паролі не зберігаються.
-- **Хмарні сховища, які ви підключаєте самі** — Google Drive, OneDrive, Dropbox: вхід — на сторінці самого сервісу (OAuth), обмін — лише з цим сервісом. Ключ доступу — лише в пам'яті, ключ оновлення — на вашому комп'ютері, зашифрований Windows (DPAPI), у `teka-cloud.dat`.
-- **Можливості Windows** (мініатюри, обробники перегляду, контекстне меню Windows, розширення інших програм) працюють усередині «Теки» за правилами своїх авторів.
+- **Хмарні сховища, які ви підключаєте самі** — Google Drive, OneDrive, Dropbox: вхід — на сторінці самого сервісу (OAuth), обмін — лише з цим сервісом. Ключ доступу — лише в пам'яті, ключ оновлення — на вашому комп'ютері, зашифрований Windows (DPAPI), у `rustcommander-cloud.dat`.
+- **Можливості Windows** (мініатюри, обробники перегляду, контекстне меню Windows, розширення інших програм) працюють усередині «RustCommander» за правилами своїх авторів.
 
-Усе інше — налаштування (`teka.json`), мітки, журнал операцій (`teka-journal.csv`), журнал збоїв (`teka-crash.log`; скопіювати його в повідомлення на GitHub можна лише самостійно), кеші й резервні копії — лише на вашому комп'ютері: поруч з `Teka.exe` або в `%APPDATA%\Teka` для встановленої копії.
+Усе інше — налаштування (`rustcommander.json`), мітки, журнал операцій (`rustcommander-journal.csv`), журнал збоїв (`rustcommander-crash.log`; скопіювати його в повідомлення на GitHub можна лише самостійно), кеші й резервні копії — лише на вашому комп'ютері: поруч з `RustCommander.exe` або в `%APPDATA%\RustCommander` для встановленої копії.

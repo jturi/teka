@@ -1,4 +1,4 @@
-# Where to find things in Teka
+# Where to find things in RustCommander
 
 **English** · [Українська](GUIDE.md)
 
@@ -91,18 +91,18 @@ Not sure where something is? **Right-click** a file, a folder, a tab or a column
 | Look inside an archive | Double-click — it opens like a folder |
 | Extract | Right-click → “Extract here”, or copy files to the other pane |
 | Compress | Select → right-click → “Compress to archive…” (`.zip` or `.7z`) |
-| Open archives from the desktop in Teka | Settings… → System → Windows and background mode → “Open archives in Teka…” |
+| Open archives from the desktop in RustCommander | Settings… → System → Windows and background mode → “Open archives in RustCommander…” |
 | View a file from an archive | Double-click it: photos, texts and PDFs open without extracting |
 | Open archives in 7-Zip, WinRAR or another program | Settings… → File operations → Deleting and archives |
 
-Teka reads ZIP, RAR, 7z and TAR itself. ISO and rare formats need the free 7-Zip or NanaZip.
+RustCommander reads ZIP, RAR, 7z and TAR itself. ISO and rare formats need the free 7-Zip or NanaZip.
 
 ## Photos and documents
 
 | I want to | How |
 |---|---|
 | View a photo, a PDF, a text | Double-click |
-| View any file in Teka | **Shift+Enter** |
+| View any file in RustCommander | **Shift+Enter** |
 | Preview next to the list | **F3** |
 | Slideshow | Tools → Slideshow |
 | Change the format or size of photos | Tools → Convert images… |
@@ -156,7 +156,7 @@ Open with **Ctrl+,**. The fastest way is the **“Search settings”** field at 
 | | Cloud storage | Client IDs of Google Drive, OneDrive, Dropbox |
 | **File operations** | Copying | What to do when a file already exists |
 | | Deleting and archives | Ask before deleting; what opens archives |
-| **Viewer** | Photos and documents | What opens in Teka and what in a Windows program |
+| **Viewer** | Photos and documents | What opens in RustCommander and what in a Windows program |
 | | External decoders | Thumbnails for rare formats |
 | **Toolbars** | Toolbar buttons | Size, order, which buttons to show |
 | | Custom buttons and scripts | Your own buttons for programs and commands |
@@ -194,13 +194,13 @@ The full list with your changes: **Help → Keyboard shortcuts**.
 
 | What happened | What to do |
 |---|---|
-| A pane shows “Reading…” for a long time | The drive is spinning up or answers slowly. You can keep using Teka |
+| A pane shows “Reading…” for a long time | The drive is spinning up or answers slowly. You can keep using RustCommander |
 | The window froze or the program closed | **Help → Crash log** shows what happened. The log is not sent anywhere |
-| The window closed but Teka is running | Background mode is on: the icon near the clock, right-click → “Exit Teka” |
+| The window closed but RustCommander is running | Background mode is on: the icon near the clock, right-click → “Exit RustCommander” |
 | No access to a folder | The **Admin** button on the toolbar |
 | Folders open in File Explorer | Settings… → System → Windows and background mode → Replace File Explorer |
 | A button, a menu item or files disappeared | “Page defaults” in the settings; for files — **Ctrl+H** and “Global filters” on the Display page |
 | I want everything back as it was | Settings → Settings backups… |
 | New version | **Help → Check for updates** |
 
-Settings are stored in `teka.json`: next to `Teka.exe` in the portable version, or in `%APPDATA%\Teka` if Teka is installed in Program Files.
+Settings are stored in `rustcommander.json`: next to `RustCommander.exe` in the portable version, or in `%APPDATA%\RustCommander` if RustCommander is installed in Program Files.

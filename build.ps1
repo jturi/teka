@@ -1,5 +1,5 @@
-# Збирає Teka.exe з teka\ (Rust, egui) і вшиває іконку та опис версії.
-# Портативний Rust з ..\_tools\rust, набір MSVC (teka\rust-toolchain.toml; потрібні VS Build Tools); кеш — %TEMP%\teka-target.
+# Збирає RustCommander.exe з rustcommander\ (Rust, egui) і вшиває іконку та опис версії.
+# Портативний Rust з ..\_tools\rust, набір MSVC (rustcommander\rust-toolchain.toml; потрібні VS Build Tools); кеш — %TEMP%\rustcommander-target.
 $ErrorActionPreference = 'Stop'
 $here  = $PSScriptRoot
 $tools = Join-Path $here '..\_tools\rust'
@@ -10,21 +10,21 @@ if (Test-Path $tools) {
     $env:PATH = (Join-Path $tools 'cargo\bin') + ';' + $env:PATH
 }
 # кеш збирання; у CI (GitHub Actions) його задає workflow
-if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'teka-target' }
+if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'rustcommander-target' }
 
-Push-Location (Join-Path $here 'teka')
+Push-Location (Join-Path $here 'rustcommander')
 try { cargo build --release; if ($LASTEXITCODE) { throw 'cargo build failed' } } finally { Pop-Location }
 
-$exe = Join-Path $here 'Teka.exe'
-$running = Get-Process Teka -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+$exe = Join-Path $here 'RustCommander.exe'
+$running = Get-Process RustCommander -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
 # спершу закрити чемно (програма збереже вкладки), потім — примусово
 foreach ($r in $running) { [void]$r.CloseMainWindow(); if (-not $r.WaitForExit(3000)) { $r | Stop-Process -Force } }
 Start-Sleep -Milliseconds 300
-$built = Join-Path $env:CARGO_TARGET_DIR 'release\Teka.exe'
+$built = Join-Path $env:CARGO_TARGET_DIR 'release\RustCommander.exe'
 Copy-Item $built $exe -Force
 
 # Іконку малює сама програма (icons::app_icon) — одне джерело для вікна і для exe.
-$ico = Join-Path $here 'teka.ico'
+$ico = Join-Path $here 'rustcommander.ico'
 Start-Process -FilePath $built -ArgumentList '--write-ico', "`"$ico`"" -Wait
 
 # --- embed resources (no rc.exe/windres needed) ------------------------------
@@ -85,17 +85,17 @@ public static class Res {
 }
 "@
 
-# версія — одна, з teka\Cargo.toml (0.X.Y → 0.X.Y.0)
-$cargoVer = (Select-String -Path (Join-Path $here 'teka\Cargo.toml') -Pattern '^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"' | Select-Object -First 1).Matches[0].Groups
+# версія — одна, з rustcommander\Cargo.toml (0.X.Y → 0.X.Y.0)
+$cargoVer = (Select-String -Path (Join-Path $here 'rustcommander\Cargo.toml') -Pattern '^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"' | Select-Object -First 1).Matches[0].Groups
 $v = 1..3 | ForEach-Object { [int]$cargoVer[$_].Value }
 $fileVer = "$($v[0]).$($v[1]).$($v[2]).0"
 $ver = [Res]::Version($v[0], $v[1], $v[2], 0, @(
-    'CompanyName',      'Teka',
-    'FileDescription',  'Teka File Manager',
+    'CompanyName',      'RustCommander',
+    'FileDescription',  'RustCommander File Manager',
     'FileVersion',      $fileVer,
-    'InternalName',     'Teka',
-    'OriginalFilename', 'Teka.exe',
-    'ProductName',      'Teka',  # назва проєкту (вимога SignPath: однакова в усіх підписаних файлах)
+    'InternalName',     'RustCommander',
+    'OriginalFilename', 'RustCommander.exe',
+    'ProductName',      'RustCommander',  # назва проєкту (вимога SignPath: однакова в усіх підписаних файлах)
     'ProductVersion',   $fileVer,
     'Comments',         'Two-pane file manager for Windows (Rust + egui)'
 ))
