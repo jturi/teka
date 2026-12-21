@@ -104,7 +104,7 @@ pub fn parse_release(v: &Value) -> Option<Release> {
     let a = v["assets"].as_array()?.iter().find(|a| a["name"].as_str() == Some(ASSET))?;
     let url = a["browser_download_url"].as_str()?.to_string();
     // лише сторінка завантажень GitHub цього репозиторію (або тестовий сервер)
-    let ok = url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) || test_api().is_some();
+    let ok = url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) || (test_api().is_some() && url.starts_with("http://127.0.0.1:"));
     if !ok {
         return None;
     }
@@ -113,7 +113,12 @@ pub fn parse_release(v: &Value) -> Option<Release> {
 }
 
 /// Тестовий сервер замість GitHub (лише для перевірки: `RUSTCOMMANDER_UPDATE_URL=http://127.0.0.1:…/latest`).
+/// Лише в debug-збірці (0.50): у випущеній змінна середовища не може підмінити джерело оновлень,
+/// а завантаження з тестового сервера дозволене тільки з 127.0.0.1.
 fn test_api() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
     std::env::var("RUSTCOMMANDER_UPDATE_URL").ok().filter(|s| s.starts_with("http://127.0.0.1:"))
 }
 

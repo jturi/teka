@@ -254,9 +254,10 @@ pub fn cred_write(target: &str, secret: &str) -> bool {
 /// Використовує неопубліковані, але стабільні з Windows 10 1903 функції uxtheme
 /// (ординали 135 SetPreferredAppMode і 136 FlushMenuThemes), як Провідник.
 pub fn set_dark_menus(dark: bool) {
-    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
     unsafe {
-        let ux = LoadLibraryW(wide("uxtheme.dll").as_ptr());
+        // лише з System32: uxtheme.dll поруч з exe (напр. у «Завантаженнях») не підхопиться (0.50)
+        let ux = LoadLibraryExW(wide("uxtheme.dll").as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
         if ux.is_null() {
             return;
         }
